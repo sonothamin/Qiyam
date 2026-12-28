@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Reminders.register(this)
         val prefs = prefs()
         val db = Db(applicationContext)
         setContent {

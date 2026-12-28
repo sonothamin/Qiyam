@@ -16,9 +16,13 @@ import java.time.format.DateTimeFormatter
 
 private const val FIRE = "io.github.sonothamin.qiyam.FIRE"
 private const val PRAYED = "io.github.sonothamin.qiyam.PRAYED"
-private const val CHANNEL = "prayer"
 
-private enum class Kind { EARLY, START, ENDING }
+/** Each kind is its own notification category, with its own sound and switch in system settings. */
+private enum class Kind(val channel: String, val title: String, val about: String, val importance: Int) {
+    START("start", "Prayer time", "When a prayer begins", NotificationManager.IMPORTANCE_HIGH),
+    EARLY("early", "Heads-up", "Shortly before a prayer begins", NotificationManager.IMPORTANCE_DEFAULT),
+    ENDING("ending", "Not logged yet", "Before a prayer's time runs out", NotificationManager.IMPORTANCE_HIGH)
+}
 private class Event(val at: Long, val date: LocalDate, val prayer: Int, val kind: Kind, val start: String)
 
 private fun events(cfg: Config): List<Event> {
@@ -40,6 +44,16 @@ private fun events(cfg: Config): List<Event> {
 }
 
 object Reminders {
+    /** Safe to repeat: Android keeps whatever the person has since changed. */
+    fun register(ctx: Context) {
+        val manager = ctx.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannels(Kind.entries.map { kind ->
+            NotificationChannel(kind.channel, kind.title, kind.importance).apply { description = kind.about }
+        })
+        // The single category used before these three.
+        manager.deleteNotificationChannel("prayer")
+    }
+
     fun exact(ctx: Context) = Build.VERSION.SDK_INT < 31 ||
         ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
@@ -76,8 +90,7 @@ object Reminders {
     private fun post(ctx: Context, cfg: Config, e: Event) {
         if (e.kind == Kind.ENDING && Db(ctx).use { it.day(e.date)[e.prayer] } != Status.NONE) return
         val manager = ctx.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Prayer reminders",
-            NotificationManager.IMPORTANCE_HIGH))
+        register(ctx)
         val name = PRAYERS[e.prayer]
         val title = when (e.kind) {
             Kind.EARLY -> "$name in ${cfg.notify.early} min"
@@ -87,7 +100,7 @@ object Reminders {
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         val icon = Icon.createWithResource(ctx, R.drawable.ic_notify)
-        val builder = Notification.Builder(ctx, CHANNEL).setSmallIcon(icon).setContentTitle(title)
+        val builder = Notification.Builder(ctx, e.kind.channel).setCategory(Notification.CATEGORY_REMINDER).setSmallIcon(icon).setContentTitle(title)
             .setContentText("Starts ${e.start}").setContentIntent(open).setAutoCancel(true)
         if (e.kind != Kind.EARLY) {
             val log = PendingIntent.getBroadcast(ctx, e.prayer + 1,
@@ -103,6 +116,7 @@ object Reminders {
 /** Alarms, the "Prayed" button, and anything that makes the set alarm wrong or lost. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        Reminders.register(ctx)
         when (intent.action) {
             FIRE -> Reminders.deliver(ctx)
             PRAYED -> {
