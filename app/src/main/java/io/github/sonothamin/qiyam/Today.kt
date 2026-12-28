@@ -8,6 +8,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -15,6 +18,62 @@ import kotlinx.coroutines.delay
 import java.time.*
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
+
+private class Window(val date: LocalDate, val prayer: Int, val start: ZonedDateTime, val end: ZonedDateTime)
+
+private fun left(from: ZonedDateTime, to: ZonedDateTime): String {
+    val m = (Duration.between(from, to).seconds + 59) / 60
+    return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
+}
+
+/** The running prayer with its time window, then what comes next. */
+@Composable
+private fun Hero(now: ZonedDateTime, current: Window?, gapStart: ZonedDateTime, next: Window,
+                 status: Status?, edit: (LocalDate, Int) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val clock = DateTimeFormatter.ofPattern("h:mm a")
+    val shown = current ?: next
+    val from = current?.start ?: gapStart
+    val to = current?.end ?: next.start
+    val progress = (Duration.between(from, now).seconds.toFloat() /
+        Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainerHigh)
+        .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (current != null) "${PRAYERS[shown.prayer].first} now" else "${PRAYERS[shown.prayer].first} next",
+                    style = MaterialTheme.typography.titleLarge, color = c.primary)
+                Text(left(now, to) + if (current != null) " left" else "",
+                    style = MaterialTheme.typography.displayMedium)
+            }
+            Text(PRAYERS[shown.prayer].second, fontFamily = Amiri, color = c.primary,
+                style = MaterialTheme.typography.displayMedium)
+        }
+        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
+            val r = size.height / 2
+            val x = r + (size.width - 2 * r) * progress
+            drawLine(c.outlineVariant, Offset(r, r), Offset(size.width - r, r), 6.dp.toPx(), StrokeCap.Round)
+            drawLine(c.primary, Offset(r, r), Offset(x, r), 6.dp.toPx(), StrokeCap.Round)
+            drawPath(Path().apply { khatam(Offset(x, r), r) }, c.primary)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(from.format(clock), style = MaterialTheme.typography.labelMedium)
+            Text(to.format(clock), style = MaterialTheme.typography.labelMedium)
+        }
+        if (current != null && status != null) {
+            FilledTonalButton({ edit(current.date, current.prayer) }, Modifier.fillMaxWidth().height(48.dp)) {
+                Text(if (status == Status.NONE) "Log ${PRAYERS[current.prayer].first}" else status.label)
+            }
+            HorizontalDivider(color = c.outlineVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Next: ${PRAYERS[next.prayer].first}", Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium)
+                Text("${next.start.format(clock)} · in ${left(now, next.start)}",
+                    style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+            }
+        }
+    }
+}
 
 @Composable
 fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
@@ -25,13 +84,8 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
     val tomorrow = remember(today, city, hanafi, calc) { times(city, hanafi, today.plusDays(1), calc) }
     val times = day.prayers
     val log = remember(today, version) { db.day(today) }
-    val found = times.indexOfFirst { it.isAfter(now) }
-    val next = if (found < 0) 0 else found
-    val nextAt = if (found < 0) tomorrow.prayers[0] else times[found]
-    val mins = (Duration.between(now, nextAt).seconds + 59) / 60
     val clock = DateTimeFormatter.ofPattern("h:mm a")
     val c = MaterialTheme.colorScheme
-    val done = log.count { it.done() }
     fun ZonedDateTime.text() = format(clock)
     val sunset = times[3]
     val night = if (calc.midnightToSunrise) tomorrow.sunrise else tomorrow.prayers[0]
@@ -39,6 +93,18 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
     val (rise, noon, set) = calc.forbidden.map { it.toLong() }
     val ends = listOf(day.sunrise, times[2], if (calc.asrEndsEarly) sunset.minusMinutes(set) else sunset,
         times[4], if (calc.ishaEndsAtFajr) tomorrow.prayers[0] else midnight)
+    // Last night's Isha can still be running after the date has changed.
+    val before = remember(today, city, hanafi, calc) { times(city, hanafi, today.minusDays(1), calc) }
+    val lastNight = if (calc.midnightToSunrise) day.sunrise else times[0]
+    val lastIshaEnd = if (calc.ishaEndsAtFajr) times[0] else
+        before.prayers[3].plus(Duration.between(before.prayers[3], lastNight).dividedBy(2))
+    val windows = listOf(Window(today.minusDays(1), 4, before.prayers[4], lastIshaEnd)) +
+        times.indices.map { Window(today, it, times[it], ends[it]) }
+    val current = windows.lastOrNull { !now.isBefore(it.start) && now.isBefore(it.end) }
+    val upcoming = windows.firstOrNull { it.start.isAfter(now) }
+        ?: Window(today.plusDays(1), 0, tomorrow.prayers[0], tomorrow.sunrise)
+    val gapStart = windows.lastOrNull { !it.end.isAfter(now) }?.end ?: before.prayers[4]
+    val highlight = (current ?: upcoming).takeIf { it.date == today }?.prayer
     val forbidden = listOf("Sunrise" to (day.sunrise to day.sunrise.plusMinutes(rise)),
         "Noon" to (times[1].minusMinutes(noon) to times[1]),
         "Sunset" to (sunset.minusMinutes(set) to sunset))
@@ -51,19 +117,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
         } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
-                .girih(c.onPrimaryContainer.copy(alpha = .08f)).padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(PRAYERS[next].second, fontFamily = Amiri, color = c.onPrimaryContainer,
-                    style = MaterialTheme.typography.displayMedium)
-                Text(if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m",
-                    style = MaterialTheme.typography.displayLarge, color = c.onPrimaryContainer)
-                Text("${PRAYERS[next].first} · ${nextAt.format(clock)}", color = c.onPrimaryContainer)
-                Spacer(Modifier.height(16.dp))
-                Box(contentAlignment = Alignment.Center) {
-                    CircularWavyProgressIndicator(progress = { done / 5f }, modifier = Modifier.size(72.dp))
-                    Text("$done/5", color = c.onPrimaryContainer, style = MaterialTheme.typography.titleLarge)
-                }
-            }
+            Hero(now, current, gapStart, upcoming, current?.let { db.day(it.date)[it.prayer] }, edit)
             Spacer(Modifier.height(16.dp))
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PRAYERS.forEachIndexed { i, p ->
@@ -74,7 +128,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                         supportingContent = { Text("${times[i].text()} – ${ends[i].text()}") },
                         trailingContent = { Text(p.second, fontFamily = Amiri, style = MaterialTheme.typography.headlineMedium) },
                         colors = ListItemDefaults.colors(containerColor =
-                            if (i == found) c.secondaryContainer else c.surfaceContainer),
+                            if (i == highlight) c.secondaryContainer else c.surfaceContainer),
                         modifier = Modifier.clickable(enabled = open) { edit(today, i) })
                 }
             }

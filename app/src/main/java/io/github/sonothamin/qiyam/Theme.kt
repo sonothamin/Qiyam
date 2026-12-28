@@ -43,7 +43,7 @@ fun QiyamTheme(dark: Boolean, dynamic: Boolean, content: @Composable () -> Unit)
             titleLarge = t.titleLarge.copy(fontFamily = Kufi)), content = content)
 }
 
-private fun Path.khatam(center: Offset, radius: Float) {
+fun Path.khatam(center: Offset, radius: Float) {
     repeat(16) { i ->
         val r = if (i % 2 == 0) radius else radius * .7654f
         val a = i * PI.toFloat() / 8
