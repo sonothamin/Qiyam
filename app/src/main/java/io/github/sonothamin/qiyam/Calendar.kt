@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -21,33 +23,20 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
     val all = remember(version) { db.all() }
-    val owed = remember(version) { db.missed() }
     val today = LocalDate.now()
     var month by remember { mutableStateOf(YearMonth.now()) }
     var picked by remember { mutableStateOf(today) }
     val c = MaterialTheme.colorScheme
 
-    fun full(d: LocalDate) = all[d]?.all { it.done() || it == Status.EXCUSED } == true
-    var day = if (full(today)) today else today.minusDays(1)
-    var streak = 0
-    while (full(day)) { streak++; day = day.minusDays(1) }
+    val record = Record(all, today)
+    var view by rememberSaveable { mutableIntStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Calendar") })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(Triple(streak, "Day streak", c.primaryContainer),
-                    Triple(owed, "Qadha owed", c.tertiaryContainer)).forEach { (n, label, color) ->
-                    Card(Modifier.weight(1f), shape = MaterialTheme.shapes.extraLarge,
-                        colors = CardDefaults.cardColors(containerColor = color)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$n", style = MaterialTheme.typography.displayMedium)
-                            Text(label)
-                        }
-                    }
-                }
-            }
+            Segments(listOf("Month", "Insights"), view) { view = it }
+            if (view == 1) Insights(record) else {
             Card(shape = MaterialTheme.shapes.extraLarge) {
                 Column(Modifier.padding(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,15 +56,28 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                                 val d = week.getOrNull(i)
                                 Box(Modifier.weight(1f).aspectRatio(1f).padding(3.dp)) {
                                     if (d != null) {
-                                        val n = all[d]?.count { it.done() } ?: 0
-                                                                                Box(Modifier.fillMaxSize().clip(CircleShape)
-                                            .background(if (d == picked) c.primary else c.primary.copy(alpha = n * .09f))
-                                            .clickable(enabled = d <= today) { picked = d }, Alignment.Center) {
+                                        Column(Modifier.fillMaxSize().clip(CircleShape)
+                                            .background(if (d == picked) c.primary else Color.Transparent)
+                                            .clickable(enabled = d <= today) { picked = d },
+                                            Arrangement.Center, Alignment.CenterHorizontally) {
                                             Text("${d.dayOfMonth}", color = when {
                                                 d == picked -> c.onPrimary
                                                 d > today -> c.outline
                                                 else -> c.onSurface
                                             })
+                                            // One dot for each prayer.
+                                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                repeat(5) { i ->
+                                                    val st = record.at(d, i)
+                                                    Box(Modifier.size(4.dp).background(when {
+                                                        st == Status.NONE -> Color.Transparent
+                                                        d == picked -> c.onPrimary.copy(alpha = if (st.done()) 1f else .35f)
+                                                        st.done() -> c.primary
+                                                        st == Status.MISSED -> c.error
+                                                        else -> c.outline
+                                                    }, CircleShape))
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -88,10 +90,21 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 PRAYERS.forEachIndexed { i, p ->
                     Column(Modifier.clickable { edit(picked, i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        StatusBadge(all[picked]?.get(i) ?: Status.NONE, 56)
+                        StatusBadge(record.at(picked, i), 56)
                         Text(p, style = MaterialTheme.typography.labelMedium)
                     }
                 }
+            }
+            // Only what was marked missed, and only when there is something to make up.
+            val owed = all.toSortedMap().flatMap { (d, list) ->
+                list.indices.filter { list[it] == Status.MISSED }.map { d to it } }
+            if (owed.isNotEmpty()) Block("To make up · ${owed.size}") {
+                owed.take(5).forEach { (d, i) ->
+                    OutlinedButton({ edit(d, i) }, Modifier.fillMaxWidth()) {
+                        Text("${PRAYERS[i]} · ${d.format(DateTimeFormatter.ofPattern("d MMM"))}")
+                    }
+                }
+            }
             }
         }
     }
