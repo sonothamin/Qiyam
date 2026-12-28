@@ -27,7 +27,7 @@ fun Banner(line: String) {
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
         .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Mark(ImageVector.vectorResource(R.drawable.ic_notify), 64.dp, c.primary, c.onPrimary)
+        Icon(ImageVector.vectorResource(R.drawable.ic_mark), null, Modifier.size(128.dp), c.onPrimaryContainer)
         Text("Qiyam", style = MaterialTheme.typography.displayMedium, color = c.onPrimaryContainer)
         Text(line, textAlign = TextAlign.Center, color = c.onPrimaryContainer)
     }
