@@ -90,6 +90,21 @@ fun day(city: City, hanafi: Boolean, date: LocalDate, calc: Calc): Day {
     return Day(date, starts, ends, today.sunrise, midnight, forbidden)
 }
 
+class Window(val date: LocalDate, val prayer: Int, val start: ZonedDateTime, val end: ZonedDateTime)
+
+/** What is on at one instant. [gapStart] is when the last prayer window closed. */
+class Moment(val current: Window?, val next: Window, val gapStart: ZonedDateTime, val forbidden: Forbidden?)
+
+fun moment(before: Day, today: Day, after: Day, now: ZonedDateTime): Moment {
+    // Last night's Isha can still be running after the date has changed.
+    val windows = listOf(Window(before.date, 4, before.starts[4], before.ends[4])) +
+        (0..4).map { Window(today.date, it, today.starts[it], today.ends[it]) }
+    return Moment(windows.lastOrNull { !now.isBefore(it.start) && now.isBefore(it.end) },
+        windows.firstOrNull { it.start.isAfter(now) } ?: Window(after.date, 0, after.starts[0], after.ends[0]),
+        windows.lastOrNull { !it.end.isAfter(now) }?.end ?: before.starts[4],
+        today.forbidden.firstOrNull { now in it })
+}
+
 class Db(context: Context) : SQLiteOpenHelper(context, "qiyam.db", null, 1) {
     override fun onCreate(db: SQLiteDatabase) = db.execSQL(
         "CREATE TABLE log(day TEXT, prayer INTEGER, status TEXT, PRIMARY KEY(day, prayer))")

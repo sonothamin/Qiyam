@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         resumes++
         Reminders.schedule(this)
+        Widgets.refresh(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
                 cfg = n
                 prefs.save(n)
                 if (timing) Reminders.reset(this@MainActivity)
+                Widgets.refresh(this@MainActivity)
             }
             val scope = rememberCoroutineScope()
             LaunchedEffect(Unit) {

@@ -126,7 +126,10 @@ class ReminderReceiver : BroadcastReceiver() {
                 Db(ctx).use { it.set(LocalDate.parse(date), prayer, Status.PRAYED) }
                 ctx.getSystemService(NotificationManager::class.java).cancel(prayer)
             }
-            else -> Reminders.schedule(ctx)
+            else -> {
+                Reminders.schedule(ctx)
+                Widgets.refresh(ctx)
+            }
         }
     }
 }

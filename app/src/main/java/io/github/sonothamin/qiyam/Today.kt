@@ -18,8 +18,6 @@ import java.time.*
 import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 
-private class Window(val date: LocalDate, val prayer: Int, val start: ZonedDateTime, val end: ZonedDateTime)
-
 private fun left(from: ZonedDateTime, to: ZonedDateTime): String {
     val m = (Duration.between(from, to).seconds + 59) / 60
     return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
@@ -106,15 +104,12 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
     }
     val log = remember(date, version) { db.day(date) }
     val c = MaterialTheme.colorScheme
-    // Last night's Isha can still be running after the date has changed.
-    val windows = listOf(Window(before.date, 4, before.starts[4], before.ends[4])) +
-        (0..4).map { Window(date, it, today.starts[it], today.ends[it]) }
-    val current = windows.lastOrNull { !now.isBefore(it.start) && now.isBefore(it.end) }
-    val upcoming = windows.firstOrNull { it.start.isAfter(now) }
-        ?: Window(after.date, 0, after.starts[0], after.ends[0])
-    val gapStart = windows.lastOrNull { !it.end.isAfter(now) }?.end ?: before.starts[4]
+    val moment = moment(before, today, after, now)
+    val current = moment.current
+    val upcoming = moment.next
+    val gapStart = moment.gapStart
+    val forbidden = moment.forbidden
     val highlight = (current ?: upcoming).takeIf { it.date == date }?.prayer
-    val forbidden = today.forbidden.firstOrNull { now in it }
     val status = remember(current?.date, current?.prayer, version) { current?.let { db.day(it.date)[it.prayer] } }
 
     Column(Modifier.fillMaxSize()) {

@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_prayer">Current prayer, time left, next prayer, location and Hijri date</string>
+    <string name="widget_prayer_small">Current prayer, time left and what comes next</string>
+</resources>

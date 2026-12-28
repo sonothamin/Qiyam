@@ -1,0 +1,8 @@
+<resources>
+    <color name="w_bg">#1A1C1C</color>
+    <color name="w_fg">#E1E3E2</color>
+    <color name="w_muted">#BEC9C6</color>
+    <color name="w_accent">#82D5C8</color>
+    <color name="w_soft">#2A3230</color>
+    <color name="w_caution">#E8C385</color>
+</resources>
