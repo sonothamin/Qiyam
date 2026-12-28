@@ -19,7 +19,7 @@ val PRAYERS = listOf("Fajr" to "الفجر", "Dhuhr" to "الظهر", "Asr" to "
     "Maghrib" to "المغرب", "Isha" to "العشاء")
 
 data class City(val name: String, val lat: Double, val lng: Double, val zone: String,
-                val method: CalculationMethod)
+                val method: CalculationMethod, val country: String = "")
 
 /** All calculation options, stored as one list of ints. */
 data class Calc(val v: List<Int> = listOf(-1, 45, 2, 0, 0, 0, 0, 0, 15, 6, 15, 0, 0, 0, 0, 0)) {

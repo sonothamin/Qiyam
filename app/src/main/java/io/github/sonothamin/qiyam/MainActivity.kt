@@ -23,7 +23,8 @@ import java.time.LocalDate
 
 /** theme: 0 follows the device, 1 light, 2 dark. */
 data class Config(val name: String?, val place: City?, val hanafi: Boolean, val theme: Int, val dynamic: Boolean,
-    val calc: Calc = Calc())
+    val calc: Calc = Calc(),
+    val auto: Boolean = false, val zone: String? = null)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,11 +35,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             var cfg by remember { mutableStateOf(Config(prefs.getString("name", null), prefs.place(),
                 prefs.getBoolean("hanafi", true), prefs.getInt("theme", 0), prefs.getBoolean("dynamic", true),
-                prefs.getString("calc", null)?.let { s -> Calc(s.split(",").map { it.toInt() }) } ?: Calc())) }
+                prefs.getString("calc", null)?.let { s -> Calc(s.split(",").map { it.toInt() }) } ?: Calc(),
+                prefs.getBoolean("auto", false), prefs.getString("zone", null))) }
             fun save(n: Config) {
                 cfg = n
                 prefs.edit().putString("name", n.name).putPlace(n.place).putBoolean("hanafi", n.hanafi)
-                    .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).putString("calc", n.calc.v.joinToString(",")).apply()
+                    .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).putBoolean("auto", n.auto).putString("zone", n.zone).putString("calc", n.calc.v.joinToString(",")).apply()
+            }
+            val scope = rememberCoroutineScope()
+            LaunchedEffect(Unit) {
+                if (cfg.auto && checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    deviceLocation(this@MainActivity, scope) { if (it != null) save(cfg.copy(place = it)) }
             }
             val dark = if (cfg.theme == 0) isSystemInDarkTheme() else cfg.theme == 2
             LaunchedEffect(dark) {
@@ -64,7 +72,7 @@ class MainActivity : ComponentActivity() {
                         val place = cfg.place
                         if (name == null || place == null) Onboarding(cfg, ::save)
                         else when (tab) {
-                            0 -> Today(name, place, cfg.hanafi, cfg.calc, db, version, edit)
+                            0 -> Today(name, place.copy(zone = cfg.zone ?: java.time.ZoneId.systemDefault().id), cfg.hanafi, cfg.calc, db, version, edit)
                             1 -> CalendarScreen(db, version, edit)
                             else -> Settings(cfg, ::save)
                         }

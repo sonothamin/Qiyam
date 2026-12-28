@@ -18,6 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 fun Settings(cfg: Config, save: (Config) -> Unit) {
     var calc by rememberSaveable { mutableStateOf(false) }
     if (calc) { CalcSettings(cfg, save) { calc = false }; return }
+    var location by rememberSaveable { mutableStateOf(false) }
+    if (location) { LocationScreen(cfg, save) { location = false }; return }
     var dialog by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf("") }
     val item = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -33,7 +35,10 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row("Name", cfg.name.orEmpty(), "name")
-                Row("Location", cfg.place?.name.orEmpty(), "place")
+                ListItem(headlineContent = { Text("Location") }, colors = item,
+                    supportingContent = { Text(cfg.place?.name.orEmpty()) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                    modifier = Modifier.clickable { location = true })
                 ListItem(headlineContent = { Text("Calculation") }, colors = item,
                     supportingContent = { Text("Method, times and offsets") },
                     trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
@@ -59,7 +64,6 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     when (key) {
                         "name" -> OutlinedTextField(draft, { draft = it.take(30) }, singleLine = true)
-                        "place" -> LocationPicker(cfg.place) { save(cfg.copy(place = it)) }
                     }
                 }
             },

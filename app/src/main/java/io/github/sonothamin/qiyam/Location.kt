@@ -41,16 +41,17 @@ private fun methodFor(country: String?) = when (country) {
 
 // Times are shown in the device's time zone.
 private fun place(name: String, lat: Double, lng: Double, country: String?) =
-    City(name, lat, lng, ZoneId.systemDefault().id, methodFor(country))
+    City(name, lat, lng, ZoneId.systemDefault().id, methodFor(country), country.orEmpty())
 
 fun SharedPreferences.place(): City? = getString("place", null)?.let {
     City(it, getFloat("lat", 0f).toDouble(), getFloat("lng", 0f).toDouble(), ZoneId.systemDefault().id,
-        CalculationMethod.valueOf(getString("method", "MUSLIM_WORLD_LEAGUE")!!))
+        CalculationMethod.valueOf(getString("method", "MUSLIM_WORLD_LEAGUE")!!),
+        getString("country", "")!!)
 }
 
 fun SharedPreferences.Editor.putPlace(p: City?): SharedPreferences.Editor = if (p == null) this else
     putString("place", p.name).putFloat("lat", p.lat.toFloat()).putFloat("lng", p.lng.toFloat())
-        .putString("method", p.method.name)
+        .putString("method", p.method.name).putString("country", p.country)
 
 @SuppressLint("MissingPermission")
 private fun locate(ctx: Context, found: (Location?) -> Unit) {
@@ -58,10 +59,9 @@ private fun locate(ctx: Context, found: (Location?) -> Unit) {
         val lm = ctx.getSystemService(LocationManager::class.java)
         val on = lm.getProviders(true)
         val provider = listOf("fused", "network", "gps").first { it in on }
-        val last = lm.getLastKnownLocation(provider)
-        if (last != null) found(last)
-        else if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, ctx.mainExecutor) { found(it) }
-        else lm.requestSingleUpdate(provider, object : LocationListener {
+        fun last() = lm.getLastKnownLocation(provider)
+        if (Build.VERSION.SDK_INT >= 30) lm.getCurrentLocation(provider, null, ctx.mainExecutor) { found(it ?: last()) }
+        else last()?.let(found) ?: lm.requestSingleUpdate(provider, object : LocationListener {
             override fun onLocationChanged(l: Location) = found(l)
             override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
             override fun onProviderEnabled(p: String) {}
@@ -71,6 +71,24 @@ private fun locate(ctx: Context, found: (Location?) -> Unit) {
 }
 
 @Suppress("DEPRECATION")
+suspend fun placeAt(ctx: Context, lat: Double, lng: Double): City = withContext(Dispatchers.IO) {
+    val a = runCatching { Geocoder(ctx).getFromLocation(lat, lng, 1)?.firstOrNull() }.getOrNull()
+    place(a?.locality ?: a?.adminArea ?: "%.2f, %.2f".format(lat, lng), lat, lng, a?.countryCode)
+}
+
+@Suppress("DEPRECATION")
+suspend fun searchPlaces(ctx: Context, query: String): List<City> = withContext(Dispatchers.IO) {
+    runCatching {
+        Geocoder(ctx).getFromLocationName(query, 5).orEmpty().map {
+            place(it.featureName ?: query, it.latitude, it.longitude, it.countryCode)
+        }
+    }.getOrDefault(emptyList())
+}
+
+fun deviceLocation(ctx: Context, scope: CoroutineScope, done: (City?) -> Unit) = locate(ctx) { l ->
+    if (l == null) done(null) else scope.launch { done(placeAt(ctx, l.latitude, l.longitude)) }
+}
+
 @Composable
 fun LocationPicker(current: City?, pick: (City) -> Unit) {
     val ctx = LocalContext.current
@@ -82,15 +100,9 @@ fun LocationPicker(current: City?, pick: (City) -> Unit) {
 
     fun useDevice() {
         busy = true; error = null
-        locate(ctx) { l ->
-            if (l == null) { busy = false; error = "Couldn’t get location. Turn it on, or search below." }
-            else scope.launch {
-                val a = withContext(Dispatchers.IO) {
-                    runCatching { Geocoder(ctx).getFromLocation(l.latitude, l.longitude, 1)?.firstOrNull() }.getOrNull()
-                }
-                busy = false
-                pick(place(a?.locality ?: a?.adminArea ?: "My location", l.latitude, l.longitude, a?.countryCode))
-            }
+        deviceLocation(ctx, scope) {
+            busy = false
+            if (it == null) error = "Couldn’t get location. Turn it on, or search below." else pick(it)
         }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -105,14 +117,7 @@ fun LocationPicker(current: City?, pick: (City) -> Unit) {
         }
         busy = true
         scope.launch {
-            results = withContext(Dispatchers.IO) {
-                runCatching {
-                    Geocoder(ctx).getFromLocationName(query, 5).orEmpty().map {
-                        place(listOfNotNull(it.featureName, it.countryName).distinct().joinToString(", "),
-                            it.latitude, it.longitude, it.countryCode)
-                    }
-                }.getOrDefault(emptyList())
-            }
+            results = searchPlaces(ctx, query)
             busy = false
             if (results.isEmpty()) error = "No match. Check your connection, or enter latitude, longitude."
         }
