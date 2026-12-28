@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -86,20 +85,6 @@ fun DayArch(day: Day, log: List<Status>, now: ZonedDateTime, from: ZonedDateTime
         cubicTo(p, h * .25f, w * .3f, h * .17f, w / 2, p)
         cubicTo(w * .7f, h * .17f, w - p, h * .25f, w - p, h * .52f)
         lineTo(w - p, h - p)
-    }
-    // A lattice of eight-point stars, kept inside the niche.
-    clipPath(arch) {
-        val step = 48.dp.toPx()
-        var y = 0f
-        while (y < h + step) {
-            var x = 0f
-            while (x < w + step) {
-                drawPath(Path().apply { khatam(Offset(x, y), step * .5f) }, accent, alpha = .09f,
-                    style = Stroke(1.dp.toPx()))
-                x += step
-            }
-            y += step
-        }
     }
     val measure = PathMeasure().apply { setPath(arch, false) }
     val length = measure.length

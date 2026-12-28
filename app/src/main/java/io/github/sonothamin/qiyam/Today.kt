@@ -46,24 +46,28 @@ private fun Hero(now: ZonedDateTime, day: Day, log: List<Status>, forbidden: For
                 else -> c.outline
             }
         }, paper, Modifier.matchParentSize())
-        Column(Modifier.fillMaxWidth().heightIn(min = 340.dp).padding(horizontal = 36.dp, vertical = 20.dp),
+        Column(Modifier.fillMaxWidth().heightIn(min = 300.dp).padding(horizontal = 36.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-            if (forbidden != null) NoEntry(44.dp)
-            else SkyGlyph(Sky.entries[shown.prayer], accent, Modifier.size(44.dp))
-            KuficName(shown.prayer, 36, date = shown.date, color = accent)
+            // The name in Kufic has a line to itself, so nothing sits behind the text.
+            if (forbidden != null) NoEntry(36.dp)
+            else KuficName(shown.prayer, 28, date = shown.date, color = accent)
             Text(if (forbidden != null) "Forbidden · ${forbidden.label}"
                 else prayerName(shown.prayer, shown.date) + if (current != null) " now" else " next",
                 style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center)
             Text(left(now, to), style = MaterialTheme.typography.displayMedium, color = c.onSurface)
             Text("${from.clock()} – ${to.clock()}", style = MaterialTheme.typography.labelMedium,
                 color = c.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            if (current != null && status != null) Button({ edit(current.date, current.prayer) },
-                Modifier.height(48.dp), colors = ButtonDefaults.buttonColors(containerColor = accent,
-                    contentColor = paper)) {
-                Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (status == Status.NONE) "Log" else status.label)
+            if (current != null && status != null) {
+                Spacer(Modifier.height(8.dp))
+                // A small pill: the arch is the subject, not the button.
+                Button({ edit(current.date, current.prayer) }, Modifier.height(36.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = paper),
+                    contentPadding = PaddingValues(horizontal = 16.dp)) {
+                    Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null,
+                        Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (status == Status.NONE) "Log" else status.label)
+                }
             }
         }
     }
