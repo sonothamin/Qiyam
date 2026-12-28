@@ -21,17 +21,24 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.foundation.shape.CircleShape
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
+fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
     val all = remember(version) { db.all() }
-    val today = LocalDate.now()
-    var month by remember { mutableStateOf(YearMonth.now()) }
+    // Dates follow the chosen time zone, as Home does.
+    val city = cfg.here
+    val now = ZonedDateTime.now(city?.let { ZoneId.of(it.zone) } ?: ZoneId.systemDefault())
+    val today = now.toLocalDate()
+    var month by remember { mutableStateOf(YearMonth.from(today)) }
     var picked by remember { mutableStateOf(today) }
     val c = MaterialTheme.colorScheme
 
-    val record = Record(all, today)
+    val yesterday = today.minusDays(1)
+    val lastIsha = city?.let { day(it, cfg.hanafi, yesterday, cfg.calc).ends[4] }
+    val record = Record(all, today, yesterday.takeIf { lastIsha != null && now.isBefore(lastIsha) })
     var view by rememberSaveable { mutableIntStateOf(0) }
 
     // Oldest first, the order to make them up in. Includes past prayers never logged.
@@ -53,7 +60,7 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous month") }
                         Text(month.format(DateTimeFormatter.ofPattern("MMMM y")), Modifier.weight(1f),
                             style = MaterialTheme.typography.titleLarge)
-                        IconButton({ month = month.plusMonths(1) }, enabled = month < YearMonth.now()) {
+                        IconButton({ month = month.plusMonths(1) }, enabled = month < YearMonth.from(today)) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next month") }
                     }
                     Row { "SMTWTFS".forEach { Box(Modifier.weight(1f), Alignment.Center) { Text("$it") } } }

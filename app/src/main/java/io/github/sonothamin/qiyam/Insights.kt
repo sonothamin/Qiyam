@@ -15,14 +15,16 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The log as insights read it: a past prayer left unlogged since the first entry counts as missed. */
-class Record(private val log: Map<LocalDate, List<Status>>, val today: LocalDate) {
+class Record(private val log: Map<LocalDate, List<Status>>, val today: LocalDate,
+             /** The date whose Isha is still running past midnight, if any. */
+             private val running: LocalDate? = null) {
     val first = log.filterValues { day -> day.any { it != Status.NONE } }.keys.minOrNull()
     /** Days that have ended since tracking began. */
     val tracked = first?.let { ChronoUnit.DAYS.between(it, today).toInt() } ?: 0
 
     fun at(d: LocalDate, i: Int): Status {
         val s = log[d]?.get(i) ?: Status.NONE
-        return if (s == Status.NONE && first != null && d >= first && d < today) Status.MISSED else s
+        return if (s == Status.NONE && first != null && d >= first && d < today && !(i == 4 && d == running)) Status.MISSED else s
     }
     fun full(d: LocalDate) = (0..4).all { at(d, it).done() || at(d, it) == Status.EXCUSED }
 
@@ -37,6 +39,8 @@ class Record(private val log: Map<LocalDate, List<Status>>, val today: LocalDate
 
     val streak: Int get() {
         var d = if (full(today)) today else today.minusDays(1)
+        // A night still open neither counts nor breaks the streak.
+        if (d == running && !full(d) && (0..3).all { at(d, it).done() || at(d, it) == Status.EXCUSED }) d = d.minusDays(1)
         var n = 0
         while (full(d)) { n++; d = d.minusDays(1) }
         return n
