@@ -81,9 +81,21 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
 fun AsrChooser(cfg: Config, pick: (Boolean) -> Unit) {
     val city = cfg.here
     fun asr(hanafi: Boolean) = city?.let { times(it, hanafi, LocalDate.now(), cfg.calc).prayers[2].clock() }.orEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Choice("Earlier · ${asr(false)}", "Shafi‘i, Maliki, Hanbali", !cfg.hanafi) { pick(false) }
-        Choice("Later · ${asr(true)}", "Hanafi", cfg.hanafi) { pick(true) }
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(MaterialTheme.shapes.extraLarge),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        listOf(false to "Shafi‘i, Maliki, Hanbali", true to "Hanafi").forEach { (hanafi, school) ->
+            val on = cfg.hanafi == hanafi
+            val fg = if (on) c.onPrimaryContainer else c.onSurface
+            Column(Modifier.weight(1f).fillMaxHeight()
+                .background(if (on) c.primaryContainer else c.surfaceContainer)
+                .selectable(on) { pick(hanafi) }.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(asr(hanafi), style = MaterialTheme.typography.headlineMedium, color = fg)
+                Text(school, style = MaterialTheme.typography.bodySmall, color = fg, textAlign = TextAlign.Center)
+                if (on) Icon(Icons.Rounded.Check, null, tint = fg)
+            }
+        }
     }
 }
 

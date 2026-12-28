@@ -9,8 +9,10 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 @Composable
 fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
@@ -27,10 +29,13 @@ fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
             Tile(Icons.Rounded.Build, "Method", methodLabel(k, cfg.place)) { method = true }
             Text("Asr", style = MaterialTheme.typography.titleLarge)
             AsrChooser(cfg) { save(cfg.copy(hanafi = it)) }
-            Block("Isha ends at") { Segments(listOf("Fajr", "Midnight"), k.v[3]) { set(3, it) } }
-            Block("Asr ends at") { Segments(listOf("Sunset", "Forbidden time"), k.v[4]) { set(4, it) } }
-            Block("Night runs from sunset to") { Segments(listOf("Fajr", "Sunrise"), k.v[5]) { set(5, it) } }
-            Block("High latitudes") { Segments(listOf("Angle", "Mid-night", "1/7 night"), k.highLat) { set(6, it) } }
+            Block {
+                Choose("Isha ends", listOf("Fajr", "Midnight"), k.v[3]) { set(3, it) }
+                Choose("Asr ends", listOf("Sunset", "Early"), k.v[4]) { set(4, it) }
+                Choose("Night ends", listOf("Fajr", "Sunrise"), k.v[5]) { set(5, it) }
+                // Twilight rules only matter far from the equator.
+                if (abs(cfg.place?.lat ?: 0.0) >= 48) HighLatitude(k.highLat) { set(6, it) }
+            }
             Block("Minutes before Fajr") {
                 Stepper("Suhoor", k.suhoor, 0..120, { set(1, it) }, 5)
                 Stepper("Imsak", k.imsak, 0..30, { set(2, it) })
@@ -46,4 +51,27 @@ fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
         }
     }
     if (method) MethodPicker(cfg, { set(0, it); method = false }) { method = false }
+}
+
+/** A two-way setting on one line. */
+@Composable
+private fun Choose(label: String, options: List<String>, selected: Int, pick: (Int) -> Unit) =
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Box(Modifier.width(200.dp)) { Segments(options, selected, pick) }
+    }
+
+@Composable
+private fun HighLatitude(selected: Int, pick: (Int) -> Unit) {
+    val options = listOf("Angle", "Middle of night", "1/7 of night")
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("High latitude", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Box {
+            OutlinedButton({ open = true }) { Text(options[selected] + "  ▾") }
+            DropdownMenu(open, { open = false }) {
+                options.forEachIndexed { i, o -> DropdownMenuItem({ Text(o) }, { pick(i); open = false }) }
+            }
+        }
+    }
 }
