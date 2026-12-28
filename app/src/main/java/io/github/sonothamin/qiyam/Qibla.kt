@@ -1,0 +1,131 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+package io.github.sonothamin.qiyam
+
+import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.HapticFeedbackConstants
+import android.view.Surface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlin.math.*
+
+/** Degrees clockwise from true north of the shortest way to the Kaaba. */
+fun qibla(lat: Double, lng: Double): Float {
+    val from = Math.toRadians(lat)
+    val to = Math.toRadians(21.4225)
+    val across = Math.toRadians(39.8262 - lng)
+    val bearing = atan2(sin(across), cos(from) * tan(to) - sin(from) * cos(across))
+    return ((Math.toDegrees(bearing) + 360) % 360).toFloat()
+}
+
+@Composable
+fun Qibla(place: City) {
+    val ctx = LocalContext.current
+    val view = LocalView.current
+    val sensors = remember { ctx.getSystemService(SensorManager::class.java) }
+    val sensor = remember { sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) }
+    // Kept unwrapped, so that passing north does not spin the dial the long way round.
+    var heading by remember { mutableStateOf<Float?>(null) }
+    var unsure by remember { mutableStateOf(false) }
+    val bearing = remember(place) { qibla(place.lat, place.lng) }
+
+    // Listens only while the screen is in front.
+    LifecycleResumeEffect(place) {
+        // The sensor reports magnetic north; the bearing is from true north.
+        val declination = GeomagneticField(place.lat.toFloat(), place.lng.toFloat(), 0f,
+            System.currentTimeMillis()).declination
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val m = FloatArray(9)
+                val turned = FloatArray(9)
+                SensorManager.getRotationMatrixFromVector(m, e.values)
+                val (x, y) = when (view.display?.rotation) {
+                    Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                    Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                    Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                    else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+                }
+                SensorManager.remapCoordinateSystem(m, x, y, turned)
+                val now = Math.toDegrees(SensorManager.getOrientation(turned, FloatArray(3))[0].toDouble())
+                    .toFloat() + declination
+                val old = heading
+                heading = if (old == null) now else old + ((now - old) % 360 + 540).mod(360f).minus(180) * .15f
+            }
+            override fun onAccuracyChanged(s: Sensor, accuracy: Int) {
+                unsure = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW
+            }
+        }
+        if (sensor != null) sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onPauseOrDispose { sensors.unregisterListener(listener) }
+    }
+
+    val turn = heading ?: 0f
+    // How far to turn: positive is clockwise.
+    val off = (bearing - turn + 540).mod(360f) - 180
+    val aligned = heading != null && abs(off) <= 4
+    LaunchedEffect(aligned) { if (aligned) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+
+    val c = MaterialTheme.colorScheme
+    val text = rememberTextMeasurer()
+    val letter = MaterialTheme.typography.titleMedium.copy(color = c.onSurfaceVariant)
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        TopAppBar(title = { Text("Qibla") })
+        Spacer(Modifier.weight(1f))
+        Canvas(Modifier.padding(24.dp).widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f)) {
+            val r = size.minDimension / 2
+            // The fixed mark: where the top of the phone points.
+            drawPath(Path().apply {
+                moveTo(center.x, 24.dp.toPx()); lineTo(center.x - 10.dp.toPx(), 0f)
+                lineTo(center.x + 10.dp.toPx(), 0f); close()
+            }, if (aligned) c.primary else c.onSurface)
+            rotate(-turn) {
+                drawPath(Path().apply { khatam(center, r * .9f) }, if (aligned) c.primaryContainer else c.surfaceContainerHigh)
+                drawCircle(c.outlineVariant, r * .6f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                listOf("N", "E", "S", "W").forEachIndexed { i, s ->
+                    rotate(i * 90f) {
+                        val t = text.measure(s, letter)
+                        drawText(t, topLeft = Offset(center.x - t.size.width / 2, center.y - r * .58f))
+                    }
+                }
+                rotate(bearing) {
+                    drawLine(c.primary, center, Offset(center.x, center.y - r * .6f), 6.dp.toPx(), StrokeCap.Round)
+                    // The Kaaba: a dark cube with its gold band.
+                    val side = r * .18f
+                    val corner = Offset(center.x - side / 2, center.y - r * .84f)
+                    drawRect(Color(0xFF111111), corner, Size(side, side))
+                    drawRect(Color(0xFFD4AF37), corner.copy(y = corner.y + side * .22f), Size(side, side * .14f))
+                }
+                drawCircle(c.primary, 8.dp.toPx())
+            }
+        }
+        Text(if (sensor == null) "${bearing.roundToInt()}° from north"
+            else if (aligned) "Facing the Qibla"
+            else "Turn ${if (off > 0) "right" else "left"} ${abs(off).roundToInt()}°",
+            style = MaterialTheme.typography.headlineMedium, color = if (aligned) c.primary else c.onSurface)
+        Text(if (sensor == null) "This phone has no compass" else "Qibla ${bearing.roundToInt()}° · ${place.name}",
+            style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
+        if (sensor != null) Text(if (unsure) "Wave the phone in a figure 8 to calibrate" else "Hold flat, away from metal",
+            Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium,
+            color = if (unsure) c.error else c.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+    }
+}

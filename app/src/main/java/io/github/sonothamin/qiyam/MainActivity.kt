@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
                     if (cfg.name != null && cfg.place != null) NavigationBar {
                         listOf("Home" to Icons.Rounded.Home, "Calendar" to Icons.Rounded.DateRange,
+                            "Qibla" to ImageVector.vectorResource(R.drawable.ic_qibla),
                             "Settings" to Icons.Rounded.Settings).forEachIndexed { i, (label, icon) ->
                             NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(label) })
                         }
@@ -83,6 +86,7 @@ class MainActivity : ComponentActivity() {
                         else when (tab) {
                             0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit)
                             1 -> CalendarScreen(cfg, db, version + resumes, edit)
+                            2 -> Qibla(cfg.here ?: place)
                             else -> Settings(cfg, ::save, db) { version++ }
                         }
                     }
