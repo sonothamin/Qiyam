@@ -11,8 +11,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.runtime.saveable.rememberSaveable
+
 @Composable
 fun Settings(cfg: Config, save: (Config) -> Unit) {
+    var calc by rememberSaveable { mutableStateOf(false) }
+    if (calc) { CalcSettings(cfg, save) { calc = false }; return }
     var dialog by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf("") }
     val item = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -29,7 +34,10 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row("Name", cfg.name.orEmpty(), "name")
                 Row("Location", cfg.place?.name.orEmpty(), "place")
-                Row("Asr time", MADHABS[if (cfg.hanafi) 0 else 1], "asr")
+                ListItem(headlineContent = { Text("Calculation") }, colors = item,
+                    supportingContent = { Text("Method, times and offsets") },
+                    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+                    modifier = Modifier.clickable { calc = true })
             }
             Text("Theme", style = MaterialTheme.typography.titleLarge)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -46,13 +54,12 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
     }
     dialog?.let { key ->
         AlertDialog(onDismissRequest = { dialog = null },
-            title = { Text(when (key) { "name" -> "Name"; "place" -> "Location"; else -> "Asr time" }) },
+            title = { Text(when (key) { "name" -> "Name"; "place" -> "Location"; else -> "" }) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     when (key) {
                         "name" -> OutlinedTextField(draft, { draft = it.take(30) }, singleLine = true)
                         "place" -> LocationPicker(cfg.place) { save(cfg.copy(place = it)) }
-                        else -> Choices(MADHABS, if (cfg.hanafi) 0 else 1) { save(cfg.copy(hanafi = it == 0)); dialog = null }
                     }
                 }
             },

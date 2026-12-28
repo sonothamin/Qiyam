@@ -17,19 +17,31 @@ import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun Today(name: String, city: City, hanafi: Boolean, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
+fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
     var now by remember(city) { mutableStateOf(ZonedDateTime.now(ZoneId.of(city.zone))) }
     LaunchedEffect(city) { while (true) { delay(10_000); now = ZonedDateTime.now(ZoneId.of(city.zone)) } }
     val today = now.toLocalDate()
-    val times = remember(today, city, hanafi) { times(city, hanafi, today) }
+    val day = remember(today, city, hanafi, calc) { times(city, hanafi, today, calc) }
+    val tomorrow = remember(today, city, hanafi, calc) { times(city, hanafi, today.plusDays(1), calc) }
+    val times = day.prayers
     val log = remember(today, version) { db.day(today) }
     val found = times.indexOfFirst { it.isAfter(now) }
     val next = if (found < 0) 0 else found
-    val nextAt = if (found < 0) times(city, hanafi, today.plusDays(1))[0] else times[found]
+    val nextAt = if (found < 0) tomorrow.prayers[0] else times[found]
     val mins = (Duration.between(now, nextAt).seconds + 59) / 60
     val clock = DateTimeFormatter.ofPattern("h:mm a")
     val c = MaterialTheme.colorScheme
     val done = log.count { it.done() }
+    fun ZonedDateTime.text() = format(clock)
+    val sunset = times[3]
+    val night = if (calc.midnightToSunrise) tomorrow.sunrise else tomorrow.prayers[0]
+    val midnight = sunset.plus(Duration.between(sunset, night).dividedBy(2))
+    val (rise, noon, set) = calc.forbidden.map { it.toLong() }
+    val ends = listOf(day.sunrise, times[2], if (calc.asrEndsEarly) sunset.minusMinutes(set) else sunset,
+        times[4], if (calc.ishaEndsAtFajr) tomorrow.prayers[0] else midnight)
+    val forbidden = listOf("Sunrise" to (day.sunrise to day.sunrise.plusMinutes(rise)),
+        "Noon" to (times[1].minusMinutes(noon) to times[1]),
+        "Sunset" to (sunset.minusMinutes(set) to sunset))
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Column {
@@ -59,12 +71,33 @@ fun Today(name: String, city: City, hanafi: Boolean, db: Db, version: Int, edit:
                     ListItem(
                         leadingContent = { StatusBadge(log[i]) },
                         headlineContent = { Text(p.first, style = MaterialTheme.typography.titleLarge) },
-                        supportingContent = { Text(times[i].format(clock)) },
+                        supportingContent = { Text("${times[i].text()} – ${ends[i].text()}") },
                         trailingContent = { Text(p.second, fontFamily = Amiri, style = MaterialTheme.typography.headlineMedium) },
                         colors = ListItemDefaults.colors(containerColor =
                             if (i == found) c.secondaryContainer else c.surfaceContainer),
                         modifier = Modifier.clickable(enabled = open) { edit(today, i) })
                 }
+            }
+            Spacer(Modifier.height(16.dp))
+            listOf(listOf("Suhoor" to times[0].minusMinutes(calc.suhoor.toLong()),
+                "Imsak" to times[0].minusMinutes(calc.imsak.toLong())),
+                listOf("Sunrise" to day.sunrise, "Midnight" to midnight)).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    pair.forEach { (label, time) ->
+                        Card(Modifier.weight(1f)) { Column(Modifier.padding(16.dp)) {
+                            Text(label, style = MaterialTheme.typography.labelMedium)
+                            Text(time.text(), style = MaterialTheme.typography.titleLarge)
+                        } }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text("Forbidden times", style = MaterialTheme.typography.titleLarge)
+            forbidden.forEach { (label, range) ->
+                val active = !now.isBefore(range.first) && now.isBefore(range.second)
+                ListItem(headlineContent = { Text(label) },
+                    trailingContent = { Text("${range.first.text()} – ${range.second.text()}") },
+                    colors = ListItemDefaults.colors(containerColor = if (active) c.errorContainer else c.surfaceContainer))
             }
         }
     }

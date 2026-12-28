@@ -22,7 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
 
 /** theme: 0 follows the device, 1 light, 2 dark. */
-data class Config(val name: String?, val place: City?, val hanafi: Boolean, val theme: Int, val dynamic: Boolean)
+data class Config(val name: String?, val place: City?, val hanafi: Boolean, val theme: Int, val dynamic: Boolean,
+    val calc: Calc = Calc())
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,11 +33,12 @@ class MainActivity : ComponentActivity() {
         val db = Db(applicationContext)
         setContent {
             var cfg by remember { mutableStateOf(Config(prefs.getString("name", null), prefs.place(),
-                prefs.getBoolean("hanafi", true), prefs.getInt("theme", 0), prefs.getBoolean("dynamic", true))) }
+                prefs.getBoolean("hanafi", true), prefs.getInt("theme", 0), prefs.getBoolean("dynamic", true),
+                prefs.getString("calc", null)?.let { s -> Calc(s.split(",").map { it.toInt() }) } ?: Calc())) }
             fun save(n: Config) {
                 cfg = n
                 prefs.edit().putString("name", n.name).putPlace(n.place).putBoolean("hanafi", n.hanafi)
-                    .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).apply()
+                    .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).putString("calc", n.calc.v.joinToString(",")).apply()
             }
             val dark = if (cfg.theme == 0) isSystemInDarkTheme() else cfg.theme == 2
             LaunchedEffect(dark) {
@@ -62,7 +64,7 @@ class MainActivity : ComponentActivity() {
                         val place = cfg.place
                         if (name == null || place == null) Onboarding(cfg, ::save)
                         else when (tab) {
-                            0 -> Today(name, place, cfg.hanafi, db, version, edit)
+                            0 -> Today(name, place, cfg.hanafi, cfg.calc, db, version, edit)
                             1 -> CalendarScreen(db, version, edit)
                             else -> Settings(cfg, ::save)
                         }
