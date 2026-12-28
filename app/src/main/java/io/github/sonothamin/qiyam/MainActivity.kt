@@ -16,6 +16,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import android.graphics.Color
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -92,7 +96,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 editing?.let { (date, i) ->
-                    fun log(s: Status) { db.set(date, i, s); version++; editing = null }
+                    val view = LocalView.current
+                    val logged = db.day(date)[i]
+                    fun log(s: Status) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        db.set(date, i, s); version++; editing = null
+                    }
                     // While the waqt is running there is nothing yet to miss or make up.
                     val running = cfg.here?.let { city ->
                         val d = day(city, cfg.hanafi, date, cfg.calc)
@@ -102,11 +111,16 @@ class MainActivity : ComponentActivity() {
                     val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1)
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            KuficName(i, 48)
                             Text(PRAYERS[i], style = MaterialTheme.typography.headlineMedium)
                             Spacer(Modifier.height(24.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 choices.forEach { s ->
-                                    Column(Modifier.clickable { log(s) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Column(Modifier.clip(MaterialTheme.shapes.large)
+                                        .background(if (s == logged) MaterialTheme.colorScheme.secondaryContainer
+                                            else androidx.compose.ui.graphics.Color.Transparent)
+                                        .selectable(s == logged, role = Role.RadioButton) { log(s) }.padding(4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally) {
                                         StatusBadge(s, 64, CircleShape); Text(s.label)
                                     }
                                 }

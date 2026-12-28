@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -38,7 +39,7 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
     val fg = c.onSurface
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
         .background(if (forbidden != null) soft else c.surfaceContainerHigh)
-        .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        .arch(inCard = true).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (forbidden != null) "Forbidden time · ${forbidden.label}"
@@ -54,7 +55,7 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
             val x = r + (size.width - 2 * r) * progress
             drawLine(c.outlineVariant, Offset(r, r), Offset(size.width - r, r), 6.dp.toPx(), StrokeCap.Round)
             drawLine(accent, Offset(r, r), Offset(x, r), 6.dp.toPx(), StrokeCap.Round)
-            drawCircle(accent, r, Offset(x, r))
+            drawPath(Path().apply { khatam(Offset(x, r), r) }, accent)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(from.clock(), style = MaterialTheme.typography.labelMedium, color = fg)
@@ -134,7 +135,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                         if (i == 1) bands.forEach { Band(it, now in it) }
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            StatusBadge(log[i])
+                            StatusBadge(log[i], locked = !open)
                             Text(p, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(today.starts[i].clock(), style = MaterialTheme.typography.titleMedium)

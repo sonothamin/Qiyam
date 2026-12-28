@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -78,7 +79,7 @@ fun caution(): Pair<Color, Color> =
 
 /** Eight-point badge showing how a prayer was logged. */
 @Composable
-fun StatusBadge(s: Status, size: Int = 48, shape: Shape = Khatam) {
+fun StatusBadge(s: Status, size: Int = 48, shape: Shape = Khatam, locked: Boolean = false) {
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when (s) {
         Status.PRAYED -> c.primary to c.onPrimary
@@ -92,7 +93,9 @@ fun StatusBadge(s: Status, size: Int = 48, shape: Shape = Khatam) {
             Status.QADHA -> Icon(Icons.Rounded.Refresh, s.label, tint = fg)
             Status.MISSED -> Icon(Icons.Rounded.Close, s.label, tint = fg)
             Status.EXCUSED -> Box(Modifier.size(16.dp, 3.dp).background(fg))
-            Status.NONE -> Icon(Icons.Rounded.Add, s.label, tint = fg)
+            // A dot, not a plus, until the prayer's time comes: there is nothing to add yet.
+            Status.NONE -> if (locked) Box(Modifier.size(6.dp).background(c.outline, CircleShape))
+                else Icon(Icons.Rounded.Add, s.label, tint = fg)
         }
     }
 }

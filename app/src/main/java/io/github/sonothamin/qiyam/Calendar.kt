@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.foundation.shape.CircleShape
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.chrono.HijrahDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -58,8 +59,15 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ month = month.minusMonths(1) }) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous month") }
-                        Text(month.format(DateTimeFormatter.ofPattern("MMMM y")), Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleLarge)
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(month.format(DateTimeFormatter.ofPattern("MMMM y")),
+                                style = MaterialTheme.typography.titleLarge)
+                            // The Hijri months this grid runs across.
+                            Text(listOf(month.atDay(1), month.atEndOfMonth()).map {
+                                DateTimeFormatter.ofPattern("MMMM y").format(HijrahDate.from(it))
+                            }.distinct().joinToString(" – "), style = MaterialTheme.typography.bodySmall,
+                                color = c.onSurfaceVariant)
+                        }
                         IconButton({ month = month.plusMonths(1) }, enabled = month < YearMonth.from(today)) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next month") }
                     }
@@ -74,6 +82,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                     if (d != null) {
                                         Column(Modifier.fillMaxSize().clip(CircleShape)
                                             .background(if (d == picked) c.primary else Color.Transparent)
+                                            .border(2.dp, if (d == today) c.primary else Color.Transparent, CircleShape)
                                             .clickable(enabled = d <= today) { picked = d },
                                             Arrangement.Center, Alignment.CenterHorizontally) {
                                             Text("${d.dayOfMonth}", color = when {
@@ -104,9 +113,12 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             }
             Text(picked.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val starts = city?.takeIf { picked == today }?.let { day(it, cfg.hanafi, today, cfg.calc).starts }
                 PRAYERS.forEachIndexed { i, p ->
-                    Column(Modifier.clickable { edit(picked, i) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        StatusBadge(record.at(picked, i), 56)
+                    val open = starts == null || !starts[i].isAfter(now)
+                    Column(Modifier.clip(MaterialTheme.shapes.large).clickable(enabled = open) { edit(picked, i) },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        StatusBadge(record.at(picked, i), 56, locked = !open)
                         Text(p, style = MaterialTheme.typography.labelMedium)
                     }
                 }
