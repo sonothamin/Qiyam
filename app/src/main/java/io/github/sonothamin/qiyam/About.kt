@@ -62,6 +62,7 @@ fun About(back: () -> Unit) {
         Column(Modifier.verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Banner("Version $version")
             Group {
+                Line("Author", "Sonoth Amin") { open("https://github.com/sonothamin") }
                 Line("Source code", "GitHub") { open(SOURCE) }
                 Line("Report a problem", "Open an issue") { open("$SOURCE/issues") }
             }
