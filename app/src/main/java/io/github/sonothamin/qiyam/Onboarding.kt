@@ -96,8 +96,10 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                         NameField(name, { name = it.take(30) }, ::next)
                     }
                     PLACE -> {
-                        Say(if (name.isBlank()) "Where do you pray?" else "Nice to meet you, ${name.trim()}. " +
-                            "Where do you pray?")
+                        if (name.isNotBlank()) Text("Ahlan, ${firstName(name)}!",
+                            style = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi),
+                            color = MaterialTheme.colorScheme.primary)
+                        Say("Where do you pray?")
                         Aside("Prayer times follow the sun, so they change from place to place.")
                         draft.place?.let { Choice(it.name, "Got it. Tap to change.", true) { search = true } }
                         Choice("Where I am now", if (locator.busy) "Finding you…" else "Asks for location access",
@@ -150,6 +152,12 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
     if (search) SearchPicker({ draft = draft.copy(place = it); search = false; error = null }) { search = false }
     if (method) MethodPicker(draft, { draft = draft.copy(calc = draft.calc.set(0, it)); method = false }) {
         method = false }
+}
+
+/** The name to greet by, passing over short forms such as "Md." that come before it. */
+private fun firstName(full: String): String {
+    val words = full.trim().split(Regex("\\s+"))
+    return words.firstOrNull { !it.endsWith('.') && it.lowercase() !in setOf("md", "mst") } ?: words.first()
 }
 
 @Composable
