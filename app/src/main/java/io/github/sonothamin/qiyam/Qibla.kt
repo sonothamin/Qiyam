@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -86,33 +87,51 @@ fun Qibla(place: City) {
 
     val c = MaterialTheme.colorScheme
     val text = rememberTextMeasurer()
-    val letter = MaterialTheme.typography.titleMedium.copy(color = c.onSurfaceVariant)
+    val letter = MaterialTheme.typography.titleMedium.copy(color = c.onSurface)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(title = { Text("Qibla") })
         Spacer(Modifier.weight(1f))
-        Canvas(Modifier.padding(24.dp).widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f)) {
+        Canvas(Modifier.padding(32.dp).widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f)) {
             val r = size.minDimension / 2
             // The fixed mark: where the top of the phone points.
             drawPath(Path().apply {
-                moveTo(center.x, 24.dp.toPx()); lineTo(center.x - 10.dp.toPx(), 0f)
-                lineTo(center.x + 10.dp.toPx(), 0f); close()
+                moveTo(center.x, -6.dp.toPx()); lineTo(center.x - 10.dp.toPx(), -26.dp.toPx())
+                lineTo(center.x + 10.dp.toPx(), -26.dp.toPx()); close()
             }, if (aligned) c.primary else c.onSurface)
+            // The dial stays dark in both states; lining up only lights its rim.
+            drawCircle(c.surfaceContainerHigh, r * .92f)
+            drawCircle(if (aligned) c.primary else c.outlineVariant, r * .92f,
+                style = Stroke(if (aligned) 6.dp.toPx() else 2.dp.toPx()))
             rotate(-turn) {
-                drawPath(Path().apply { khatam(center, r * .9f) }, if (aligned) c.primaryContainer else c.surfaceContainerHigh)
-                drawCircle(c.outlineVariant, r * .6f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                // A tick every 6 degrees, longer every 30.
+                repeat(60) { i ->
+                    val long = i % 5 == 0
+                    rotate(i * 6f) {
+                        drawLine(if (long) c.onSurfaceVariant else c.outlineVariant,
+                            Offset(center.x, center.y - r * .86f),
+                            Offset(center.x, center.y - r * if (long) .78f else .82f),
+                            (if (long) 2.dp else 1.dp).toPx(), StrokeCap.Round)
+                    }
+                }
+                // A faint eight-point rosette at the heart.
+                listOf(.44f, .30f).forEach { size ->
+                    drawPath(Path().apply { khatam(center, r * size) }, c.outlineVariant, style = Stroke(1.dp.toPx()))
+                }
                 listOf("N", "E", "S", "W").forEachIndexed { i, s ->
                     rotate(i * 90f) {
                         val t = text.measure(s, letter)
-                        drawText(t, topLeft = Offset(center.x - t.size.width / 2, center.y - r * .58f))
+                        drawText(t, topLeft = Offset(center.x - t.size.width / 2, center.y - r * .72f))
                     }
                 }
                 rotate(bearing) {
-                    drawLine(c.primary, center, Offset(center.x, center.y - r * .6f), 6.dp.toPx(), StrokeCap.Round)
-                    // The Kaaba: a dark cube with its gold band.
+                    drawLine(c.primary, center, Offset(center.x, center.y - r * .5f), 6.dp.toPx(), StrokeCap.Round)
+                    // The Kaaba: a dark cube with its gold band, edged in gold to show on a dark dial.
                     val side = r * .18f
-                    val corner = Offset(center.x - side / 2, center.y - r * .84f)
+                    val corner = Offset(center.x - side / 2, center.y - r * 1.01f)
+                    val gold = Color(0xFFD4AF37)
                     drawRect(Color(0xFF111111), corner, Size(side, side))
-                    drawRect(Color(0xFFD4AF37), corner.copy(y = corner.y + side * .22f), Size(side, side * .14f))
+                    drawRect(gold, corner.copy(y = corner.y + side * .22f), Size(side, side * .14f))
+                    drawRect(gold, corner, Size(side, side), style = Stroke(1.5.dp.toPx()))
                 }
                 drawCircle(c.primary, 8.dp.toPx())
             }
