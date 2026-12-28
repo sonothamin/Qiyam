@@ -1,7 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,6 +33,12 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
 
     val record = Record(all, today)
     var view by rememberSaveable { mutableIntStateOf(0) }
+
+    // Oldest first, the order to make them up in. Includes past prayers never logged.
+    val owed = record.days(record.first ?: today)
+        .flatMap { d -> (0..4).filter { record.at(d, it) == Status.MISSED }.map { d to it } }
+    var makeUp by rememberSaveable { mutableStateOf(false) }
+    if (makeUp) return MakeUp(owed, edit) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Calendar") })
@@ -95,16 +104,35 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                     }
                 }
             }
-            // Only what was marked missed, and only when there is something to make up.
-            val owed = all.toSortedMap().flatMap { (d, list) ->
-                list.indices.filter { list[it] == Status.MISSED }.map { d to it } }
-            if (owed.isNotEmpty()) Block("To make up · ${owed.size}") {
-                owed.take(5).forEach { (d, i) ->
-                    OutlinedButton({ edit(d, i) }, Modifier.fillMaxWidth()) {
-                        Text("${PRAYERS[i]} · ${d.format(DateTimeFormatter.ofPattern("d MMM"))}")
+            if (owed.isNotEmpty()) Tile(Icons.Rounded.Refresh, "To make up", "${owed.size} missed") { makeUp = true }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MakeUp(owed: List<Pair<LocalDate, Int>>, edit: (LocalDate, Int) -> Unit, back: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize()) {
+        Page("To make up", back)
+        if (owed.isEmpty()) Text("All caught up.", Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            owed.groupBy { it.first }.forEach { (date, list) ->
+                item(key = date.toString()) {
+                    Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM y")),
+                        Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp),
+                        style = MaterialTheme.typography.titleMedium)
+                }
+                items(list, key = { "${it.first}-${it.second}" }) { (d, i) ->
+                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(c.surfaceContainer)
+                        .clickable { edit(d, i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        StatusBadge(Status.MISSED, 40)
+                        Text(PRAYERS[i], Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        KuficName(i, 24)
                     }
                 }
-            }
             }
         }
     }
