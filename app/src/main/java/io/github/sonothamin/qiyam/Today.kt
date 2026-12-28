@@ -52,7 +52,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
-                .padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                .girih(c.onPrimaryContainer.copy(alpha = .08f)).padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(PRAYERS[next].second, fontFamily = Amiri, color = c.onPrimaryContainer,
                     style = MaterialTheme.typography.displayMedium)
                 Text(if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m",

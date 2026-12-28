@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import android.Manifest
 import android.annotation.SuppressLint
+import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,31 +39,20 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<City>()) }
     var status by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
     var web by remember { mutableStateOf<WebView?>(null) }
     val item = ListItemDefaults.colors(containerColor = c.surfaceContainer)
     val zone = cfg.zone ?: ZoneId.systemDefault().id
 
     fun pick(p: City) { save(cfg.copy(place = p)); open = null; status = null }
-    fun locate(auto: Boolean) {
-        busy = true; status = null
-        deviceLocation(ctx, scope) {
-            busy = false
-            if (it == null) status = "Couldn’t get location. Is it turned on?"
-            else save(cfg.copy(place = it, auto = auto))
-        }
-    }
     var wantAuto by remember { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (it) locate(wantAuto) else status = "Location permission denied"
-    }
-    fun device(auto: Boolean) { wantAuto = auto; ask.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val locator = rememberLocator({ status = it }) { save(cfg.copy(place = it, auto = wantAuto)) }
+    fun device(auto: Boolean) { wantAuto = auto; locator.go() }
     BackHandler { if (open == "Map") open = null else back() }
 
     @Composable
     fun Item(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, click: () -> Unit) =
         ListItem(headlineContent = { Text(title) }, supportingContent = { Text(sub) }, colors = item,
-            leadingContent = { Box(Modifier.size(40.dp).background(c.primaryContainer, MaterialShapes.Sunny.toShape()),
+            leadingContent = { Box(Modifier.size(40.dp).background(c.primaryContainer, Khatam),
                 Alignment.Center) { Icon(icon, null, tint = c.onPrimaryContainer) } },
             modifier = Modifier.clickable(onClick = click))
 
@@ -101,7 +91,7 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                         else "Daylight saving time off")
                 }
             }
-            if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            if (locator.busy) LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
             status?.let { Text(it, color = c.error) }
             Group {
                 Item("Device location", "Use where you are now", Icons.Rounded.LocationOn) { device(cfg.auto) }
@@ -160,20 +150,28 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
         })
 }
 
-/** OpenStreetMap through Leaflet, with a fixed pin at the centre. */
+/** OpenStreetMap through the bundled Leaflet, with a fixed pin at the centre. */
 @SuppressLint("SetJavaScriptEnabled")
 private fun mapView(context: android.content.Context, p: City?) = WebView(context).apply {
+    // Without explicit size the page lays out with zero height and the map stays blank.
+    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     settings.javaScriptEnabled = true
     settings.userAgentString += " Qiyam"
-    val cdn = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min"
-    loadDataWithBaseURL("https://github.com/sonothamin/Qiyam", """
+    fun asset(name: String) = context.assets.open("leaflet/$name").bufferedReader().use { it.readText() }
+    val css = asset("leaflet.css")
+    val js = asset("leaflet.js")
+    loadDataWithBaseURL("https://sonothamin.github.io/Qiyam/", """<!DOCTYPE html>
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <link rel="stylesheet" href="$cdn.css"><script src="$cdn.js"></script>
-        <style>html,body,#m{margin:0;height:100%}
-        #pin{position:fixed;left:50%;top:50%;font-size:40px;transform:translate(-50%,-92%);z-index:999}</style>
-        <div id="m"></div><div id="pin">📍</div>
+        <style>$css</style><script>$js</script>
+        <style>body{margin:0}#m{position:fixed;top:0;right:0;bottom:0;left:0}
+        #pin{position:fixed;left:50%;top:50%;width:44px;transform:translate(-50%,-100%);z-index:999;pointer-events:none}</style>
+        <div id="m"></div>
+        <svg id="pin" viewBox="0 0 44 60"><path d="M22 40V59" stroke="#00342e" stroke-width="3"/>
+        <path fill="#006a60" stroke="#fff" stroke-width="2" d="M22 2L28 8H36V16L42 22L36 28V36H28L22 42L16 36H8V28L2 22L8 16V8H16Z"/>
+        <circle cx="22" cy="22" r="6" fill="#fff"/></svg>
         <script>var map=L.map('m').setView([${p?.lat ?: 23.8},${p?.lng ?: 90.4}],11);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {attribution:'© OpenStreetMap contributors'}).addTo(map);</script>
+        {maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+        addEventListener('resize',function(){map.invalidateSize()});</script>
     """, "text/html", "utf-8", null)
 }

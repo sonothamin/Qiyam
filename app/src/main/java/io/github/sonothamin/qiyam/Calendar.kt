@@ -69,7 +69,7 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                                 Box(Modifier.weight(1f).aspectRatio(1f).padding(3.dp)) {
                                     if (d != null) {
                                         val n = all[d]?.count { it.done() } ?: 0
-                                        val shape = if (d == picked) MaterialShapes.Sunny.toShape() else CircleShape
+                                        val shape = if (d == picked) Khatam else CircleShape
                                         Box(Modifier.fillMaxSize().clip(shape)
                                             .background(if (d == picked) c.primary else c.primary.copy(alpha = n * .09f))
                                             .clickable(enabled = d <= today) { picked = d }, Alignment.Center) {
