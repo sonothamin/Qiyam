@@ -21,6 +21,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 class MainActivity : ComponentActivity() {
     // Bumped on return, as the log may have changed from a notification.
@@ -87,12 +89,19 @@ class MainActivity : ComponentActivity() {
                 }
                 editing?.let { (date, i) ->
                     fun log(s: Status) { db.set(date, i, s); version++; editing = null }
+                    // While the waqt is running there is nothing yet to miss or make up.
+                    val running = cfg.here?.let { city ->
+                        val d = day(city, cfg.hanafi, date, cfg.calc)
+                        val now = ZonedDateTime.now(ZoneId.of(city.zone))
+                        !now.isBefore(d.starts[i]) && now.isBefore(d.ends[i])
+                    } == true
+                    val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1)
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(PRAYERS[i], style = MaterialTheme.typography.headlineMedium)
                             Spacer(Modifier.height(24.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                Status.entries.drop(1).forEach { s ->
+                                choices.forEach { s ->
                                     Column(Modifier.clickable { log(s) }, horizontalAlignment = Alignment.CenterHorizontally) {
                                         StatusBadge(s, 64, CircleShape); Text(s.label)
                                     }
