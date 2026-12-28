@@ -167,7 +167,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
 }
 
 /** The name to greet by, passing over initials and short forms such as "Md." that come before it. */
-private fun firstName(full: String): String {
+internal fun firstName(full: String): String {
     val words = full.trim().split(Regex("\\s+"))
     return words.firstOrNull { it.length > 1 && !it.endsWith('.') && it.lowercase() !in setOf("md", "mst") } ?: words.first()
 }
