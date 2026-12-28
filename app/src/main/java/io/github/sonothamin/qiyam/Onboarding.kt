@@ -86,11 +86,10 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                 vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
                 when (page) {
                     WELCOME -> {
-                        Text("Salam.", style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
+                        Text("Meet Qiyam.", style = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi),
                             color = MaterialTheme.colorScheme.primary)
-                        Say("I’m Qiyam.")
-                        Aside("I’ll tell you when it’s time to pray, and help you keep track. " +
-                            "It all stays on your phone.")
+                        Say("Qiyam reminds you when it’s time to pray and helps you keep track of your prayers.")
+                        Aside("It’s FOSS!")
                     }
                     NAME -> {
                         Say("What should we call you?")
