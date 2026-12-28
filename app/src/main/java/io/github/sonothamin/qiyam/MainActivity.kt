@@ -21,26 +21,29 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
 
-/** theme: 0 follows the device, 1 light, 2 dark. */
-data class Config(val name: String?, val place: City?, val hanafi: Boolean, val theme: Int, val dynamic: Boolean,
-    val calc: Calc = Calc(),
-    val auto: Boolean = false, val zone: String? = null)
-
 class MainActivity : ComponentActivity() {
+    // Bumped on return, as the log may have changed from a notification.
+    private var resumes by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumes++
+        Reminders.schedule(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val prefs = getSharedPreferences("qiyam", MODE_PRIVATE)
+        val prefs = prefs()
         val db = Db(applicationContext)
         setContent {
-            var cfg by remember { mutableStateOf(Config(prefs.getString("name", null), prefs.place(),
-                prefs.getBoolean("hanafi", true), prefs.getInt("theme", 0), prefs.getBoolean("dynamic", true),
-                prefs.getString("calc", null)?.let { s -> Calc(s.split(",").map { it.toInt() }) } ?: Calc(),
-                prefs.getBoolean("auto", false), prefs.getString("zone", null))) }
+            var cfg by remember { mutableStateOf(prefs.config()) }
             fun save(n: Config) {
+                val timing = n.copy(name = null, theme = 0, dynamic = false) !=
+                    cfg.copy(name = null, theme = 0, dynamic = false)
                 cfg = n
-                prefs.edit().putString("name", n.name).putPlace(n.place).putBoolean("hanafi", n.hanafi)
-                    .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).putBoolean("auto", n.auto).putString("zone", n.zone).putString("calc", n.calc.v.joinToString(",")).apply()
+                prefs.save(n)
+                if (timing) Reminders.reset(this@MainActivity)
             }
             val scope = rememberCoroutineScope()
             LaunchedEffect(Unit) {
@@ -70,11 +73,11 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().padding(pad)) {
                         val name = cfg.name
                         val place = cfg.place
-                        if (name == null || place == null) Onboarding(cfg, ::save)
+                        if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
-                            0 -> Today(name, place.copy(zone = cfg.zone ?: java.time.ZoneId.systemDefault().id), cfg.hanafi, cfg.calc, db, version, edit)
-                            1 -> CalendarScreen(db, version, edit)
-                            else -> Settings(cfg, ::save)
+                            0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit)
+                            1 -> CalendarScreen(db, version + resumes, edit)
+                            else -> Settings(cfg, ::save, db) { version++ }
                         }
                     }
                 }
@@ -82,8 +85,7 @@ class MainActivity : ComponentActivity() {
                     fun log(s: Status) { db.set(date, i, s); version++; editing = null }
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(PRAYERS[i].second, fontFamily = Amiri, style = MaterialTheme.typography.displayMedium)
-                            Text(PRAYERS[i].first, style = MaterialTheme.typography.titleLarge)
+                            Text(PRAYERS[i], style = MaterialTheme.typography.headlineMedium)
                             Spacer(Modifier.height(24.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 Status.entries.drop(1).forEach { s ->

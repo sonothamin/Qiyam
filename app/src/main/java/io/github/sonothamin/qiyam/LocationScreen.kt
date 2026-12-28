@@ -34,8 +34,6 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val c = MaterialTheme.colorScheme
     var open by remember { mutableStateOf<String?>(null) }
-    var text by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf(emptyList<City>()) }
     var status by remember { mutableStateOf<String?>(null) }
     var web by remember { mutableStateOf<WebView?>(null) }
     val item = ListItemDefaults.colors(containerColor = c.surfaceContainer)
@@ -99,48 +97,22 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
             }
             Group {
                 // A hand-picked place turns auto update off.
-                fun show(t: String) { if (cfg.auto) save(cfg.copy(auto = false)); text = ""; results = emptyList(); open = t }
+                fun show(t: String) { if (cfg.auto) save(cfg.copy(auto = false)); open = t }
                 Item("Map", "Pick a spot", Icons.Rounded.Place) { show("Map") }
-                Item("Search", "Find a city", Icons.Rounded.Search) { show("Search") }
-                Item("Manual", "Latitude and longitude", Icons.Rounded.Edit) { show("Manual") }
+                Item("Search", "City or coordinates", Icons.Rounded.Search) { show("Search") }
             }
             Group {
                 ListItem(headlineContent = { Text("Automatic time zone") }, colors = item,
                     supportingContent = { Text("From your phone") },
                     trailingContent = { Switch(cfg.zone == null, { save(cfg.copy(zone = if (it) null else zone)) }) })
                 ListItem(headlineContent = { Text("Time zone") }, supportingContent = { Text("${gmt(zone)}, ${zoneName(zone)}") },
-                    colors = item, modifier = Modifier.clickable(enabled = cfg.zone != null) { text = ""; open = "Zone" })
+                    colors = item, modifier = Modifier.clickable(enabled = cfg.zone != null) { open = "Zone" })
             }
         }
     }
 
-    val title = open
-    if (title == "Zone") ZonePicker(zone, { save(cfg.copy(zone = it)); open = null }) { open = null }
-    else if (title != null && title != "Map") AlertDialog(onDismissRequest = { open = null }, title = {
-        Text(title) },
-        dismissButton = { TextButton({ open = null }) { Text("Cancel") } },
-        confirmButton = {
-            TextButton({
-                if (title == "Search") scope.launch {
-                    results = searchPlaces(ctx, text)
-                } else {
-                    val n = text.split(",").mapNotNull { it.trim().toDoubleOrNull() }
-                    if (n.size == 2 && n[0] in -90.0..90.0 && n[1] in -180.0..180.0)
-                        scope.launch { pick(placeAt(ctx, n[0], n[1])) }
-                }
-            }, enabled = text.isNotBlank()) { Text(if (title == "Search") "Search" else "Save") }
-        },
-        text = {
-            Column {
-                OutlinedTextField(text, { text = it }, singleLine = true,
-                    placeholder = { Text(if (title == "Manual") "23.9459, 90.3731" else "Name") })
-                if (title == "Search") results.forEach { r ->
-                    ListItem(headlineContent = { Text(r.name) },
-                        supportingContent = { Text("%.2f, %.2f".format(r.lat, r.lng)) },
-                        modifier = Modifier.clickable { pick(r) })
-                }
-            }
-        })
+    if (open == "Zone") ZonePicker(zone, { save(cfg.copy(zone = it)); open = null }) { open = null }
+    if (open == "Search") SearchPicker(::pick) { open = null }
 }
 
 /** OpenStreetMap through the bundled Leaflet, with a fixed pin at the centre. */

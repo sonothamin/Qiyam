@@ -4,119 +4,173 @@ package io.github.sonothamin.qiyam
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import java.time.*
 
+private const val WELCOME = 0
+private const val PLACE = 1
+private const val TIMES = 2
+private const val REMIND = 3
+private const val DONE = 4
+
+/** What the app does, then setup with a reason for each request, then a summary of the day. */
 @Composable
-fun Onboarding(cfg: Config, done: (Config) -> Unit) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
+fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
+    var step by rememberSaveable { mutableIntStateOf(WELCOME) }
     var name by rememberSaveable { mutableStateOf(cfg.name.orEmpty()) }
-    var place by remember { mutableStateOf(cfg.place) }
-    var hanafi by rememberSaveable { mutableStateOf(true) }
-    val c = MaterialTheme.colorScheme
-    val ready = (step != 0 || name.isNotBlank()) && (step != 1 || place != null)
-    fun advance() {
-        if (!ready) return
-        if (step < 2) step++ else done(cfg.copy(name = name.trim(), place = place, hanafi = hanafi))
+    var draft by remember { mutableStateOf(cfg) }
+    var search by remember { mutableStateOf(false) }
+    var method by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val locator = rememberLocator({ error = it }) { draft = draft.copy(place = it) }
+    val remind = rememberNotifyPermission({ draft = draft.copy(notify = draft.notify.copy(on = true)); step = DONE }) {
+        draft = draft.copy(notify = draft.notify.copy(on = false)); step = DONE
     }
-    BackHandler(step > 0) { step-- }
-    Column(Modifier.fillMaxSize().girih(c.primary.copy(alpha = .06f)).safeDrawingPadding().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(Modifier.size(128.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
-                Icon(listOf(Icons.Rounded.Person, Icons.Rounded.LocationOn, Icons.Rounded.DateRange)[step], null,
-                    Modifier.size(48.dp), tint = c.onPrimaryContainer)
-            }
-            Text(listOf("السلام عليكم", "أين أنت؟", "العصر")[step], fontFamily = Amiri, color = c.primary,
-                style = MaterialTheme.typography.displayMedium)
-            when (step) {
-                0 -> NameField(name, { name = it.take(30) }, ::advance)
-                1 -> LocationPicker(place) { place = it }
-                else -> Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AsrCard("Hanafi", 2, hanafi, Modifier.weight(1f)) { hanafi = true }
-                    AsrCard("Shafi‘i, Maliki, Hanbali", 1, !hanafi, Modifier.weight(1f)) { hanafi = false }
-                }
-            }
+    var badFile by remember { mutableStateOf(false) }
+    val restore = rememberImport { b ->
+        badFile = b == null
+        if (b != null) {
+            db.restore(b.entries)
+            val c = b.config
+            if (c?.place != null) done(c.copy(name = c.name.orEmpty())) else step = PLACE
         }
-        // Three stars mark the step.
-        Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+    }
+    // The chosen place is not kept if Android recreates the screen.
+    if (step > PLACE && draft.place == null) step = PLACE
+    BackHandler(step > WELCOME) { step-- }
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (step in PLACE..REMIND) Row(Modifier.fillMaxWidth().padding(end = 24.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            repeat(3) { i ->
-                Box(Modifier.size(if (i == step) 18.dp else 12.dp)
-                    .background(if (i <= step) c.primary else c.surfaceContainerHighest, Khatam))
+            IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            LinearWavyProgressIndicator(progress = { step / 3f }, modifier = Modifier.weight(1f))
+        }
+        Column(Modifier.weight(1f).widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            when (step) {
+                WELCOME -> Welcome()
+                PLACE -> {
+                    Title("Where do you pray?", "Your location sets the prayer times. It stays on this phone.")
+                    val place = draft.place
+                    if (place != null) Block {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Mark(Icons.Rounded.Check, 48.dp)
+                            Text(place.name, style = MaterialTheme.typography.headlineMedium)
+                        }
+                    }
+                    Tile(Icons.Rounded.LocationOn, "Use my location",
+                        if (locator.busy) "Finding you…" else "Asks for location access") {
+                        if (!locator.busy) locator.go()
+                    }
+                    Tile(Icons.Rounded.Search, "Search for a city", "No permission needed") { search = true }
+                    if (locator.busy) LoadingIndicator()
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    OutlinedTextField(name, { name = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Your name (optional)") }, shape = MaterialTheme.shapes.extraLarge,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Done))
+                }
+                TIMES -> {
+                    Title("How are times set?", "Match your local mosque. You can change this later.")
+                    Tile(Icons.Rounded.Star, "Method", methodLabel(draft.calc, draft.place)) { method = true }
+                    Text("Asr", style = MaterialTheme.typography.titleLarge)
+                    AsrChooser(draft) { draft = draft.copy(hanafi = it) }
+                }
+                REMIND -> {
+                    Mark(Icons.Rounded.Notifications, 112.dp)
+                    Title("Remind you?", "A notification when each prayer begins, with one tap to log it.")
+                    PrayerBells(draft.notify) { draft = draft.copy(notify = it) }
+                }
+                else -> AllSet(draft, name.trim())
             }
         }
-        Button(::advance, Modifier.fillMaxWidth().height(56.dp), enabled = ready) {
-            Text(if (step == 2) "Start" else "Continue")
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Button({
+                when (step) {
+                    REMIND -> remind()
+                    DONE -> done(draft.copy(name = name.trim()))
+                    else -> step++
+                }
+            }, Modifier.fillMaxWidth().height(56.dp), enabled = step != PLACE || draft.place != null) {
+                Text(when (step) {
+                    WELCOME -> "Get started"
+                    REMIND -> "Turn on reminders"
+                    DONE -> "Open Qiyam"
+                    else -> "Continue"
+                })
+            }
+            if (step == WELCOME) TextButton({ restore() }) {
+                Text(if (badFile) "Not a Qiyam backup. Try another" else "Restore a backup")
+            }
+            if (step == REMIND) TextButton({
+                draft = draft.copy(notify = draft.notify.copy(on = false)); step = DONE
+            }) { Text("Not now") }
+        }
+    }
+    if (search) SearchPicker({ draft = draft.copy(place = it); search = false; error = null }) { search = false }
+    if (method) MethodPicker(draft, { draft = draft.copy(calc = draft.calc.set(0, it)); method = false }) {
+        method = false }
+}
+
+@Composable
+private fun Title(title: String, line: String) = Column(horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+    Text(line, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Welcome() {
+    val c = MaterialTheme.colorScheme
+    // A typical day, to show what the ring means.
+    val sample = listOf(.20f to .25f, .50f to .65f, .65f to .75f, .75f to .80f, .80f to .98f)
+    DayDial(sample, .58f, Modifier.fillMaxWidth(.82f)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Mark(Icons.Rounded.Star, 56.dp, c.primary, c.onPrimary)
+            Text("Qiyam", style = MaterialTheme.typography.displayMedium)
+        }
+    }
+    Title("Pray on time. Keep track.", "Offline prayer times and a private prayer log.")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        listOf(Icons.Rounded.Notifications to "Times", Icons.Rounded.CheckCircle to "Log",
+            Icons.Rounded.DateRange to "Streaks").forEach { (icon, label) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Mark(icon, 56.dp)
+                Text(label)
+            }
         }
     }
 }
 
-/** The name is set large, like a title, instead of sitting in a form box. */
 @Composable
-private fun NameField(value: String, change: (String) -> Unit, next: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.displayMedium.copy(color = c.onSurface, textAlign = TextAlign.Center)
-    BasicTextField(value, change, Modifier.fillMaxWidth(), singleLine = true, textStyle = style,
-        cursorBrush = SolidColor(c.primary),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-        keyboardActions = KeyboardActions(onNext = { next() }),
-        decorationBox = { field ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth(), Alignment.Center) {
-                    if (value.isEmpty()) Text("Your name", style = style, color = c.outline)
-                    field()
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    HorizontalDivider(Modifier.weight(1f), 2.dp, c.outlineVariant)
-                    Box(Modifier.padding(horizontal = 8.dp).size(16.dp).background(c.primary, Khatam))
-                    HorizontalDivider(Modifier.weight(1f), 2.dp, c.outlineVariant)
-                }
+private fun AllSet(cfg: Config, name: String) {
+    val city = cfg.here ?: return
+    val now = ZonedDateTime.now(ZoneId.of(city.zone))
+    val today = remember(cfg) { day(city, cfg.hanafi, now.toLocalDate(), cfg.calc) }
+    Title(if (name.isEmpty()) "All set" else "All set, $name", "Today in ${city.name}")
+    DayDial(today.starts.indices.map { today.starts[it].ofDay() to today.ends[it].ofDay() }, now.ofDay(),
+        Modifier.fillMaxWidth(.7f)) { Mark(Icons.Rounded.Check, 72.dp) }
+    Block {
+        PRAYERS.forEachIndexed { i, p ->
+            Row {
+                Text(p, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(today.starts[i].clock())
             }
-        })
-}
-
-/** Asr starts when a shadow grows by one or two times the object's height; draw it. */
-@Composable
-private fun AsrCard(label: String, length: Int, selected: Boolean, modifier: Modifier, pick: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    val fg = if (selected) c.onPrimaryContainer else c.onSurfaceVariant
-    Column(modifier.fillMaxHeight().clip(MaterialTheme.shapes.extraLarge)
-        .background(if (selected) c.primaryContainer else c.surfaceContainer)
-        .selectable(selected, onClick = pick).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(80.dp)) {
-            val h = minOf(32.dp.toPx(), size.width / 3.2f)
-            val ground = size.height - 8.dp.toPx()
-            val x = (size.width - h * 2) / 2
-            val top = Offset(x, ground - h)
-            val tip = Offset(x + h * length, ground)
-            val sun = Offset(x - (tip.x - x) * .6f, ground - h * 1.6f)
-            drawLine(fg.copy(alpha = .3f), Offset(0f, ground), Offset(size.width, ground), 1.dp.toPx())
-            drawLine(fg.copy(alpha = .5f), sun, tip, 1.dp.toPx())
-            drawLine(fg, Offset(x, ground), top, 5.dp.toPx())
-            drawLine(c.primary, Offset(x, ground), tip, 5.dp.toPx())
-            drawCircle(c.tertiary, 7.dp.toPx(), sun)
         }
-        Text("×$length", style = MaterialTheme.typography.headlineMedium, color = fg)
-        Text(label, textAlign = TextAlign.Center, color = fg)
     }
 }

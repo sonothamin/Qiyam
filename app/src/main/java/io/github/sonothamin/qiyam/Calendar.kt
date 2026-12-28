@@ -91,7 +91,7 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                 PRAYERS.forEachIndexed { i, p ->
                     Column(Modifier.clickable { edit(picked, i) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         StatusBadge(all[picked]?.get(i) ?: Status.NONE, 56)
-                        Text(p.first, style = MaterialTheme.typography.labelMedium)
+                        Text(p, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -99,7 +99,7 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                 val logged = inMonth.count { it[i] != Status.NONE && it[i] != Status.EXCUSED }
                 val rate = if (logged == 0) 0f else inMonth.count { it[i].done() } / logged.toFloat()
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(p.second, Modifier.width(72.dp), fontFamily = Amiri, style = MaterialTheme.typography.titleLarge)
+                    Text(p, Modifier.width(80.dp), style = MaterialTheme.typography.titleMedium)
                     LinearWavyProgressIndicator(progress = { rate }, modifier = Modifier.weight(1f))
                     Text(if (logged == 0) "–" else "${(rate * 100).toInt()}%", Modifier.width(52.dp).padding(start = 12.dp))
                 }

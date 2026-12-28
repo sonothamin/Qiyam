@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -52,20 +53,20 @@ fun ZonePicker(selected: String, pick: (String) -> Unit, close: () -> Unit) {
         all.filter { it.keys.contains(q, true) }
     }
     val list = rememberLazyListState((all.indexOfFirst { it.id == selected } - 2).coerceAtLeast(0))
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    FullScreen("Time zone", close) {
         TextField(query, { query = it; list.requestScrollToItem(0) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             singleLine = true, shape = CircleShape, placeholder = { Text("City, country or GMT+6") },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent))
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.fillMaxSize(), state = list) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(shown, key = { it.id }) { z ->
                 val on = z.id == selected
                 ListItem(headlineContent = { Text(z.city) }, supportingContent = { Text(z.detail) },
                     trailingContent = { Text(z.label, style = MaterialTheme.typography.titleMedium, color = c.primary) },
-                    colors = ListItemDefaults.colors(containerColor = if (on) c.secondaryContainer else Color.Transparent),
-                    modifier = Modifier.clickable { pick(z.id) })
+                    colors = ListItemDefaults.colors(containerColor = if (on) c.secondaryContainer else c.surfaceContainer),
+                    modifier = Modifier.clip(MaterialTheme.shapes.large).clickable { pick(z.id) })
             }
         }
     }

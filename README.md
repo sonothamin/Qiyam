@@ -1,8 +1,10 @@
-# Qiyam · قيام
+# Qiyam
 A FOSS, offline prayer tracker for Android. GPL-3.0.
 
-**Now:** onboarding, today view, offline prayer times, logging, calendar and stats. Fonts: Amiri and Reem Kufi (OFL).
+**Now:** onboarding, today view with forbidden times, offline prayer times, logging, calendar and stats, reminders, import and export. Font: Reem Kufi (OFL).
 
-**Next:** Ramadan, import/export.
+**Next:** Ramadan.
+
+Elevation is not corrected for. The correction depends on height above the visible horizon, not above sea level, so it cannot be worked out from a location.
 
 Build: `gradle :app:assembleDebug` (JDK 17, Gradle 9.4.1), or download the APK from GitHub Actions.

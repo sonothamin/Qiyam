@@ -13,18 +13,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import android.os.Build
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import kotlin.math.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
 
 val Kufi = FontFamily(Font(R.font.reem_kufi))
-val Amiri = FontFamily(Font(R.font.amiri))
 
 @Composable
 fun QiyamTheme(dark: Boolean, dynamic: Boolean, content: @Composable () -> Unit) {
@@ -57,19 +53,6 @@ fun Path.khatam(center: Offset, radius: Float) {
 /** Two overlapped squares: the eight-point star of Islamic geometry. */
 val Khatam = GenericShape { size, _ -> khatam(Offset(size.width / 2, size.height / 2), size.minDimension / 2) }
 
-/** Faint tiled star lattice behind a surface. */
-fun Modifier.girih(color: Color) = drawBehind {
-    val cell = 56.dp.toPx()
-    val path = Path()
-    var y = 0f
-    while (y < size.height + cell) {
-        var x = 0f
-        while (x < size.width + cell) { path.khatam(Offset(x, y), cell / 2); x += cell }
-        y += cell
-    }
-    clipRect { drawPath(path, color, style = Stroke(1.dp.toPx())) }
-}
-
 fun Status.done() = this == Status.PRAYED || this == Status.QADHA
 
 /** Eight-point badge showing how a prayer was logged. */
@@ -93,16 +76,3 @@ fun StatusBadge(s: Status, size: Int = 48) {
     }
 }
 
-@Composable
-fun Choices(options: List<String>, selected: Int, pick: (Int) -> Unit) = Column(
-    Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    options.forEachIndexed { i, label ->
-        ListItem(headlineContent = { Text(label) },
-            trailingContent = { RadioButton(i == selected, null) },
-            colors = ListItemDefaults.colors(containerColor = if (i == selected)
-                MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer),
-            modifier = Modifier.clickable { pick(i) })
-    }
-}
-
-val MADHABS = listOf("Hanafi (later Asr)", "Shafi‘i, Maliki, Hanbali")

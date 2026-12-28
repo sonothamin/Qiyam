@@ -1,13 +1,6 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package io.github.sonothamin.qiyam
 
 import android.Manifest
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.background
 import android.os.Handler
 import android.content.Intent
 import android.annotation.SuppressLint
@@ -19,19 +12,8 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import com.batoulapps.adhan.CalculationMethod
 import kotlinx.coroutines.*
 import java.time.ZoneId
@@ -139,75 +121,8 @@ suspend fun searchPlaces(ctx: Context, query: String): List<City> = withContext(
     }.getOrDefault(emptyList())
 }
 
+fun coordinates(lat: Double, lng: Double) = place("%.2f, %.2f".format(lat, lng), lat, lng, null)
+
 fun deviceLocation(ctx: Context, scope: CoroutineScope, done: (City?) -> Unit) = locate(ctx) { l ->
     if (l == null) done(null) else scope.launch { done(placeAt(ctx, l.latitude, l.longitude)) }
-}
-
-@Composable
-fun LocationPicker(current: City?, pick: (City) -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val c = MaterialTheme.colorScheme
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf(emptyList<City>()) }
-    var searching by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val locator = rememberLocator({ error = it }) { results = emptyList(); pick(it) }
-
-    fun search() {
-        if (query.isBlank()) return
-        error = null; results = emptyList()
-        // "lat, lng" works offline
-        val n = query.split(",").mapNotNull { it.trim().toDoubleOrNull() }
-        if (n.size == 2 && n[0] in -90.0..90.0 && n[1] in -180.0..180.0) {
-            pick(place("%.2f, %.2f".format(n[0], n[1]), n[0], n[1], null)); return
-        }
-        searching = true
-        scope.launch {
-            results = searchPlaces(ctx, query)
-            searching = false
-            if (results.isEmpty()) error = "No match. Check your connection, or enter latitude, longitude."
-        }
-    }
-
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            TextField(query, { query = it }, Modifier.weight(1f).padding(end = 6.dp), singleLine = true,
-                shape = CircleShape, placeholder = { Text("City") },
-                colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { search() }))
-            Surface(::search, Modifier.size(52.dp, 56.dp), color = c.secondaryContainer,
-                shape = RoundedCornerShape(28.dp, 8.dp, 8.dp, 28.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Search, "Search") }
-            }
-            Surface(locator.go, Modifier.size(52.dp, 56.dp), enabled = !locator.busy, color = c.primary,
-                shape = RoundedCornerShape(8.dp, 28.dp, 28.dp, 8.dp)) {
-                Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.LocationOn, "Use my location") }
-            }
-        }
-        if (searching || locator.busy) LoadingIndicator()
-        error?.let { Text(it, color = c.error, textAlign = TextAlign.Center) }
-        if (results.isNotEmpty()) Column(Modifier.clip(MaterialTheme.shapes.extraLarge),
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            results.forEach { r ->
-                ListItem(headlineContent = { Text(r.name) },
-                    supportingContent = { Text("%.2f, %.2f".format(r.lat, r.lng)) },
-                    colors = ListItemDefaults.colors(containerColor = c.surfaceContainer),
-                    modifier = Modifier.clickable { pick(r); results = emptyList() })
-            }
-        }
-        if (results.isEmpty()) current?.let {
-            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
-                .girih(c.onPrimaryContainer.copy(alpha = .1f)).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.Check, "Selected", tint = c.onPrimaryContainer)
-                Text(it.name, style = MaterialTheme.typography.headlineMedium, color = c.onPrimaryContainer,
-                    textAlign = TextAlign.Center)
-                Text("%.2f°  %.2f°".format(it.lat, it.lng), color = c.onPrimaryContainer)
-            }
-        }
-    }
 }
