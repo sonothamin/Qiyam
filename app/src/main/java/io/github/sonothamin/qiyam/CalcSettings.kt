@@ -27,7 +27,7 @@ fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
             Tile(Icons.Rounded.Build, "Method", methodLabel(k, cfg.place)) { method = true }
             Text("Asr", style = MaterialTheme.typography.titleLarge)
             AsrChooser(cfg) { save(cfg.copy(hanafi = it)) }
-            Block("Isha ends at") { Segments(listOf("Midnight", "Fajr"), k.v[3]) { set(3, it) } }
+            Block("Isha ends at") { Segments(listOf("Fajr", "Midnight"), k.v[3]) { set(3, it) } }
             Block("Asr ends at") { Segments(listOf("Sunset", "Forbidden time"), k.v[4]) { set(4, it) } }
             Block("Night runs from sunset to") { Segments(listOf("Fajr", "Sunrise"), k.v[5]) { set(5, it) } }
             Block("High latitudes") { Segments(listOf("Angle", "Mid-night", "1/7 night"), k.highLat) { set(6, it) } }

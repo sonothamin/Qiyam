@@ -26,7 +26,7 @@ data class Calc(val v: List<Int> = listOf(-1, 45, 2, 0, 0, 0, 0, 0, 15, 6, 15, 0
     val method get() = v[0]          // -1: chosen from location
     val suhoor get() = v[1]
     val imsak get() = v[2]
-    val ishaEndsAtFajr get() = v[3] == 1
+    val ishaEndsAtFajr get() = v[3] == 0   // 1 ends it at midnight
     val asrEndsEarly get() = v[4] == 1
     val midnightToSunrise get() = v[5] == 1
     val highLat get() = v[6]
