@@ -115,7 +115,7 @@ fun Insights(r: Record) {
         val pair = past.flatMap { (w, ds) -> (0..4).map { i ->
             (w to i) to ds.count { r.at(it, i) == Status.MISSED }.toFloat() / ds.size } }.toMap().worst()
         if (day != null) Stat(name(day), "weakest day", Modifier.fillMaxWidth())
-        if (pair != null) Stat("${name(pair.first)} ${PRAYERS[pair.second]}", "slips most often", Modifier.fillMaxWidth())
+        if (pair != null) Stat("${name(pair.first)} ${if (pair.first == java.time.DayOfWeek.FRIDAY && pair.second == 1) "Jumu’ah" else PRAYERS[pair.second]}", "slips most often", Modifier.fillMaxWidth())
     }
 
     if (r.tracked >= 60) {

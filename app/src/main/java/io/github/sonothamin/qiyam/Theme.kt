@@ -32,9 +32,9 @@ private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغ�
 
 /** The prayer's name in Kufic, faint enough to read as part of the surface. */
 @Composable
-fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier) =
+fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null) =
     // Decoration: the name is already there in text, so screen readers skip it.
-    Text(ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
+    Text(if (prayer == 1 && date?.dayOfWeek == java.time.DayOfWeek.FRIDAY) "الجمعة" else ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
         fontSize = size.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f),
         textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 

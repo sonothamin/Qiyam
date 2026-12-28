@@ -91,7 +91,7 @@ object Reminders {
         if (e.kind == Kind.ENDING && Db(ctx).use { it.day(e.date)[e.prayer] } != Status.NONE) return
         val manager = ctx.getSystemService(NotificationManager::class.java)
         register(ctx)
-        val name = PRAYERS[e.prayer]
+        val name = prayerName(e.prayer, e.date)
         val title = when (e.kind) {
             Kind.EARLY -> "$name in ${cfg.notify.early} min"
             Kind.START -> "$name time"

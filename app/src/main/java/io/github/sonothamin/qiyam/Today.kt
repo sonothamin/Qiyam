@@ -43,12 +43,12 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (forbidden != null) "Forbidden time · ${forbidden.label}"
-                    else if (current != null) "${PRAYERS[shown.prayer]} now" else "${PRAYERS[shown.prayer]} next",
+                    else if (current != null) "${prayerName(shown.prayer, shown.date)} now" else "${prayerName(shown.prayer, shown.date)} next",
                     style = MaterialTheme.typography.titleLarge, color = accent)
                 Text(left(now, to) + if (forbidden != null || current != null) " left" else "",
                     style = MaterialTheme.typography.displayMedium, color = fg)
             }
-            if (forbidden != null) NoEntry(56.dp) else KuficName(shown.prayer, 48)
+            if (forbidden != null) NoEntry(56.dp) else KuficName(shown.prayer, 48, date = shown.date)
         }
         Canvas(Modifier.fillMaxWidth().height(20.dp)) {
             val r = size.height / 2
@@ -63,13 +63,13 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
         }
         if (current != null && status != null) {
             FilledTonalButton({ edit(current.date, current.prayer) }, Modifier.fillMaxWidth().height(48.dp)) {
-                Text(if (status == Status.NONE) "Log ${PRAYERS[current.prayer]}" else status.label)
+                Text(if (status == Status.NONE) "Log ${prayerName(current.prayer, current.date)}" else status.label)
             }
         }
         if (current != null || forbidden != null) {
             HorizontalDivider(color = c.outlineVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Next: ${PRAYERS[next.prayer]}", Modifier.weight(1f),
+                Text("Next: ${prayerName(next.prayer, next.date)}", Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium, color = fg)
                 Text("${next.start.clock()} · in ${left(now, next.start)}",
                     style = MaterialTheme.typography.bodyMedium, color = fg)
@@ -136,7 +136,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             StatusBadge(log[i], locked = !open)
-                            Text(p, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            Text(prayerName(i, date), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(today.starts[i].clock(), style = MaterialTheme.typography.titleMedium)
                                 Text("to ${today.ends[i].clock()}", style = MaterialTheme.typography.bodySmall,

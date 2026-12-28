@@ -111,8 +111,8 @@ class MainActivity : ComponentActivity() {
                     val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1)
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            KuficName(i, 48)
-                            Text(PRAYERS[i], style = MaterialTheme.typography.headlineMedium)
+                            KuficName(i, 48, date = date)
+                            Text(prayerName(i, date), style = MaterialTheme.typography.headlineMedium)
                             Spacer(Modifier.height(24.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 choices.forEach { s ->

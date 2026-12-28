@@ -220,5 +220,5 @@ private fun AllSet(cfg: Config, name: String) {
         }.first { it.second.isAfter(now) }
     }
     Say(if (name.isEmpty()) "You’re all set." else "You’re all set, ${firstName(name)}.")
-    Aside("Next is ${PRAYERS[next.first]} at ${next.second.clock()} in ${city.name}.")
+    Aside("Next is ${prayerName(next.first, next.second.toLocalDate())} at ${next.second.clock()} in ${city.name}.")
 }

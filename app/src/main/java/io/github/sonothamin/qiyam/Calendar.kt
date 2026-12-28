@@ -119,7 +119,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     Column(Modifier.clip(MaterialTheme.shapes.large).clickable(enabled = open) { edit(picked, i) },
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         StatusBadge(record.at(picked, i), 56, locked = !open)
-                        Text(p, style = MaterialTheme.typography.labelMedium)
+                        Text(prayerName(i, picked), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
