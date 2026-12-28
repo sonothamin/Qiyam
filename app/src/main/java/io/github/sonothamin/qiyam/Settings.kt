@@ -1,12 +1,11 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.*
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -32,23 +31,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         TopAppBar(title = { Text("Settings") })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            var name by remember(cfg.name) { mutableStateOf(cfg.name.orEmpty()) }
-            var editing by remember { mutableStateOf(false) }
-            val focus = LocalFocusManager.current
-            fun done() {
-                name = name.trim()
-                save(cfg.copy(name = name))
-                focus.clearFocus()
-            }
-            val tick: @Composable () -> Unit = { IconButton({ done() }) { Icon(Icons.Rounded.Check, "Save name") } }
-            OutlinedTextField(name, { name = it.take(30) },
-                Modifier.fillMaxWidth().onFocusChanged { editing = it.isFocused },
-                singleLine = true, label = { Text("Your name") },
-                leadingIcon = { Icon(Icons.Rounded.Person, null) },
-                trailingIcon = if (editing) tick else null,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { done() }),
-                shape = MaterialTheme.shapes.extraLarge)
+            NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }
             Tile(Icons.Rounded.LocationOn, "Location", cfg.place?.name.orEmpty()) { page = "location" }
             Tile(Icons.Rounded.DateRange, "Calculation", methodLabel(cfg.calc, cfg.place)) { page = "calc" }
             Tile(Icons.Rounded.Notifications, "Notifications", if (cfg.notify.on) "On" else "Off") { page = "notify" }
@@ -62,5 +45,40 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
             }
             Tile(Icons.Rounded.Info, "About", "Version, source, license") { page = "about" }
         }
+    }
+}
+
+/** The name as settled text; changing it happens in a dialog. */
+@Composable
+private fun NameRow(name: String, change: (String) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.size(64.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
+            if (name.isEmpty()) Icon(Icons.Rounded.Person, null, tint = c.onPrimaryContainer)
+            else Text(firstName(name).take(1).uppercase(), style = MaterialTheme.typography.headlineMedium,
+                color = c.onPrimaryContainer)
+        }
+        Text(name.ifEmpty { "Add your name" }, Modifier.weight(1f),
+            style = MaterialTheme.typography.headlineMedium)
+        FilledTonalIconButton({ editing = true }) { Icon(Icons.Rounded.Edit, "Edit name") }
+    }
+    if (editing) {
+        var draft by rememberSaveable { mutableStateOf(name) }
+        fun done() {
+            change(draft.trim())
+            editing = false
+        }
+        AlertDialog(onDismissRequest = { editing = false },
+            title = { Text("Your name") },
+            text = {
+                OutlinedTextField(draft, { draft = it.take(30) }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words,
+                        imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { done() }))
+            },
+            confirmButton = { TextButton({ done() }) { Text("Save") } },
+            dismissButton = { TextButton({ editing = false }) { Text("Cancel") } })
     }
 }
