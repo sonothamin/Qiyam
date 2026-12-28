@@ -16,23 +16,29 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 private const val SOURCE = "https://github.com/sonothamin/Qiyam"
 
-/** The name of the app on its star, used wherever the app introduces itself. */
+/** The app's icon beside its name, in front of the onboarding arch. */
 @Composable
 fun Banner(line: String) {
     val c = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
-        .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(ImageVector.vectorResource(R.drawable.ic_mark), null, Modifier.size(128.dp), c.onPrimaryContainer)
-        Text("Qiyam", style = MaterialTheme.typography.displayMedium, color = c.onPrimaryContainer)
-        Text(line, textAlign = TextAlign.Center, color = c.onPrimaryContainer)
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainerHigh)
+        .arch(inCard = true).padding(horizontal = 20.dp, vertical = 32.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.size(72.dp).background(colorResource(R.color.icon_background), MaterialTheme.shapes.large),
+            Alignment.Center) {
+            Icon(ImageVector.vectorResource(R.drawable.ic_mark), null, Modifier.size(72.dp), Color.White)
+        }
+        Column {
+            Text("Qiyam", style = MaterialTheme.typography.displayMedium)
+            Text(line, color = c.onSurfaceVariant)
+        }
     }
 }
 
@@ -68,7 +74,7 @@ fun About(back: () -> Unit) {
                 Line("Report a problem", "Open an issue") { open("$SOURCE/issues") }
             }
             Block("GNU General Public License v3") {
-                Text("Copyright © 2026 sonothamin\n\nQiyam is free software: you may share and change it under " +
+                Text("Copyright © 2026 N M Sonoth Amin\n\nQiyam is free software: you may share and change it under " +
                     "this license. It comes with no warranty.")
                 FilledTonalButton({ read("GPL-3.0", "gpl") }) { Text("Read the license") }
             }

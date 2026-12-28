@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
 
 /** A fine speckle, tiled, to give the niche a surface. */
@@ -27,15 +28,19 @@ private fun grain(ink: Color): Brush {
 
 /**
  * A lobed arch set right of centre that fades into the screen below.
- * Its points are measured on a drawing 843 wide and scale with the width.
+ * Its points are measured on a drawing 843 wide. It scales with the width of a screen,
+ * or, [inCard], with the card's height so the whole crown shows on the right.
  */
 @Composable
-fun Modifier.arch(): Modifier {
+fun Modifier.arch(inCard: Boolean = false): Modifier {
     val ink = MaterialTheme.colorScheme.onSurface
     val paper = MaterialTheme.colorScheme.background
     val grain = remember(ink) { grain(ink) }
     return drawBehind {
-        val u = size.width / 843f
+        val u = if (inCard) size.height / 620f else size.width / 843f
+        // In a card, the apex (626, 394) is moved to the right-hand side, just below the top.
+        val dx = if (inCard) size.width * .78f - 626 * u else 0f
+        val dy = if (inCard) size.height * .08f - 394 * u else 0f
         val path = Path().apply {
             moveTo(181 * u, 1220 * u)
             lineTo(181 * u, 890 * u)
@@ -47,11 +52,14 @@ fun Modifier.arch(): Modifier {
             cubicTo(1004 * u, 722 * u, 1071 * u, 800 * u, 1071 * u, 890 * u)
             lineTo(1071 * u, 1220 * u)
         }
-        drawPath(path, Brush.verticalGradient(listOf(ink.copy(alpha = .055f), ink.copy(alpha = .02f)),
-            394 * u, 1220 * u))
-        drawPath(path, grain)
-        drawPath(path, ink, alpha = .16f, style = Stroke(21 * u))
-        drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), 800 * u, 1200 * u),
+        translate(dx, dy) {
+            drawPath(path, Brush.verticalGradient(listOf(ink.copy(alpha = .055f), ink.copy(alpha = .02f)),
+                394 * u, 1220 * u))
+            drawPath(path, grain)
+            drawPath(path, ink, alpha = .16f, style = Stroke(21 * u))
+        }
+        // A screen fades the arch out under its text; a card just cuts it off.
+        if (!inCard) drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), 800 * u, 1200 * u),
             Offset(0f, 800 * u), Size(size.width, (size.height - 800 * u).coerceAtLeast(0f)))
     }
 }
