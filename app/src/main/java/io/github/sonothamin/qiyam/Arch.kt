@@ -1,0 +1,58 @@
+package io.github.sonothamin.qiyam
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+
+/** A fine speckle, tiled, to give the niche a surface. */
+private fun grain(ink: Color): Brush {
+    val random = java.util.Random(7)
+    val pixels = IntArray(128 * 128) { ink.copy(alpha = random.nextFloat() * .035f).toArgb() }
+    val bitmap = android.graphics.Bitmap.createBitmap(pixels, 128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+    return ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
+}
+
+/**
+ * A lobed arch set right of centre that fades into the screen below.
+ * Its points are measured on a drawing 843 wide and scale with the width.
+ */
+@Composable
+fun Modifier.arch(shown: Float): Modifier {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val paper = MaterialTheme.colorScheme.background
+    val grain = remember(ink) { grain(ink) }
+    return drawBehind {
+        if (shown == 0f) return@drawBehind
+        val u = size.width / 843f
+        val path = Path().apply {
+            moveTo(181 * u, 1220 * u)
+            lineTo(181 * u, 890 * u)
+            cubicTo(181 * u, 800 * u, 248 * u, 722 * u, 328 * u, 710 * u)
+            cubicTo(328 * u, 570 * u, 470 * u, 505 * u, 540 * u, 462 * u)
+            cubicTo(575 * u, 440 * u, 600 * u, 419 * u, 626 * u, 394 * u)
+            cubicTo(652 * u, 419 * u, 677 * u, 440 * u, 712 * u, 462 * u)
+            cubicTo(782 * u, 505 * u, 924 * u, 570 * u, 924 * u, 710 * u)
+            cubicTo(1004 * u, 722 * u, 1071 * u, 800 * u, 1071 * u, 890 * u)
+            lineTo(1071 * u, 1220 * u)
+        }
+        drawPath(path, Brush.verticalGradient(listOf(ink.copy(alpha = .055f), ink.copy(alpha = .02f)),
+            394 * u, 1220 * u), alpha = shown)
+        drawPath(path, grain, alpha = shown)
+        drawPath(path, ink, alpha = .16f * shown, style = Stroke(21 * u))
+        drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), 800 * u, 1200 * u),
+            Offset(0f, 800 * u), Size(size.width, (size.height - 800 * u).coerceAtLeast(0f)))
+    }
+}
