@@ -3,7 +3,7 @@ package io.github.sonothamin.qiyam
 
 import android.content.Context
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -14,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.batoulapps.adhan.CalculationMethod
@@ -90,32 +92,25 @@ fun rememberImport(found: (Backup?) -> Unit): () -> Unit {
 }
 
 @Composable
-fun BackupScreen(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit, back: () -> Unit) {
+fun BackupGroup(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) {
     val ctx = LocalContext.current
-    var message by remember { mutableStateOf<String?>(null) }
+    fun say(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
     var pending by remember { mutableStateOf<Backup?>(null) }
     var settingsToo by remember { mutableStateOf(true) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) message = runCatching {
+        if (uri != null) say(runCatching {
             ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(export(db, cfg).toByteArray()) }
             "Exported"
-        }.getOrDefault("Could not write that file")
+        }.getOrDefault("Could not write that file"))
     }
     val choose = rememberImport {
         pending = it
-        message = if (it == null) "That is not a Qiyam backup" else null
+        if (it == null) say("That is not a Qiyam backup")
     }
-    BackHandler(onBack = back)
 
-    Column(Modifier.fillMaxSize()) {
-        Page("Backup", back)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(Icons.Rounded.Share, "Export", "Log and settings to a file") {
-                create.launch("qiyam-${LocalDate.now()}.json") }
-            Tile(Icons.Rounded.Add, "Import", "Restore from a file") { choose() }
-            message?.let { Text(it, Modifier.padding(horizontal = 16.dp)) }
-        }
+    Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        BackupRow(Icons.Rounded.Share, "Export") { create.launch("qiyam-${LocalDate.now()}.json") }
+        BackupRow(Icons.Rounded.Add, "Import", choose)
     }
     pending?.let { b ->
         ModalBottomSheet(onDismissRequest = { pending = null }) {
@@ -137,10 +132,19 @@ fun BackupScreen(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Un
                         save(it.copy(name = it.name ?: cfg.name, place = it.place ?: cfg.place))
                     }
                     pending = null
-                    message = "Imported"
+                    say("Imported")
                     imported()
                 }, Modifier.fillMaxWidth().height(56.dp)) { Text("Import") }
             }
         }
     }
+}
+
+@Composable
+private fun BackupRow(icon: ImageVector, title: String, click: () -> Unit) = Row(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click)
+        .padding(16.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Mark(icon, 48.dp)
+    Text(title, style = MaterialTheme.typography.titleMedium)
 }

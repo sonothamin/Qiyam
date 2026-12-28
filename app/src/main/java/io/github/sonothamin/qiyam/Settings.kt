@@ -24,7 +24,6 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         "location" -> return LocationScreen(cfg, save, back)
         "calc" -> return CalcSettings(cfg, save, back)
         "notify" -> return NotificationSettings(cfg, save, back)
-        "backup" -> return BackupScreen(cfg, save, db, imported, back)
         "about" -> return About(back)
     }
     Column(Modifier.fillMaxSize()) {
@@ -35,7 +34,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
             Tile(Icons.Rounded.LocationOn, "Location", cfg.place?.name.orEmpty()) { page = "location" }
             Tile(Icons.Rounded.DateRange, "Calculation", methodLabel(cfg.calc, cfg.place)) { page = "calc" }
             Tile(Icons.Rounded.Notifications, "Notifications", if (cfg.notify.on) "On" else "Off") { page = "notify" }
-            Tile(Icons.Rounded.Share, "Backup", "Import and export") { page = "backup" }
+            BackupGroup(cfg, save, db, imported)
             Block("Theme") {
                 Segments(listOf("System", "Light", "Dark"), cfg.theme) { save(cfg.copy(theme = it)) }
                 if (android.os.Build.VERSION.SDK_INT >= 31) Row(verticalAlignment = Alignment.CenterVertically) {
