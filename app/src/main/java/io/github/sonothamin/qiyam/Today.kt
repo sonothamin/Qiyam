@@ -55,6 +55,15 @@ private fun Hero(now: ZonedDateTime, day: Day, log: List<Status>, forbidden: For
                 else prayerName(shown.prayer, shown.date) + if (current != null) " now" else " next",
                 style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center)
             Text(left(now, to), style = MaterialTheme.typography.displayMedium, color = c.onSurface)
+            // The time remaining in what is on now; it drains as the waqt runs out.
+            if (current != null || forbidden != null) {
+                val remaining = (Duration.between(now, to).seconds.toFloat() /
+                    Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+                Box(Modifier.padding(vertical = 6.dp).width(160.dp).height(4.dp).clip(CircleShape)
+                    .background(c.outlineVariant)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(remaining).background(accent))
+                }
+            }
             Text("${from.clock()} – ${to.clock()}", style = MaterialTheme.typography.labelMedium,
                 color = c.onSurfaceVariant)
             if (current != null && status != null) {
