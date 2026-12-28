@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -55,9 +57,15 @@ val Khatam = GenericShape { size, _ -> khatam(Offset(size.width / 2, size.height
 
 fun Status.done() = this == Status.PRAYED || this == Status.QADHA
 
+/** Forbidden times use a soft amber, kept apart from the red of errors and missed prayers. */
+@Composable
+fun caution(): Pair<Color, Color> =
+    if (MaterialTheme.colorScheme.surface.luminance() < .5f) Color(0xFF3A2F1C) to Color(0xFFE8C385)
+    else Color(0xFFFBEBCB) to Color(0xFF725213)
+
 /** Eight-point badge showing how a prayer was logged. */
 @Composable
-fun StatusBadge(s: Status, size: Int = 48) {
+fun StatusBadge(s: Status, size: Int = 48, shape: Shape = Khatam) {
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when (s) {
         Status.PRAYED -> c.primary to c.onPrimary
@@ -65,7 +73,7 @@ fun StatusBadge(s: Status, size: Int = 48) {
         Status.MISSED -> c.error to c.onError
         else -> c.surfaceContainerHighest to c.onSurfaceVariant
     }
-    Box(Modifier.size(size.dp).background(bg, Khatam), Alignment.Center) {
+    Box(Modifier.size(size.dp).background(bg, shape), Alignment.Center) {
         when (s) {
             Status.PRAYED -> Icon(Icons.Rounded.Check, s.label, tint = fg)
             Status.QADHA -> Icon(Icons.Rounded.Refresh, s.label, tint = fg)

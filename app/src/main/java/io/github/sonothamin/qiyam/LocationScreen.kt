@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -48,7 +50,7 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
     @Composable
     fun Item(title: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, click: () -> Unit) =
         ListItem(headlineContent = { Text(title) }, supportingContent = { Text(sub) }, colors = item,
-            leadingContent = { Box(Modifier.size(40.dp).background(c.primaryContainer, Khatam),
+            leadingContent = { Box(Modifier.size(40.dp).background(c.primaryContainer, CircleShape),
                 Alignment.Center) { Icon(icon, null, tint = c.onPrimaryContainer) } },
             modifier = Modifier.clickable(onClick = click))
 
@@ -106,7 +108,8 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                     supportingContent = { Text("From your phone") },
                     trailingContent = { Switch(cfg.zone == null, { save(cfg.copy(zone = if (it) null else zone)) }) })
                 ListItem(headlineContent = { Text("Time zone") }, supportingContent = { Text("${gmt(zone)}, ${zoneName(zone)}") },
-                    colors = item, modifier = Modifier.clickable(enabled = cfg.zone != null) { open = "Zone" })
+                    colors = item, modifier = Modifier.alpha(if (cfg.zone == null) .38f else 1f)
+                        .clickable(enabled = cfg.zone != null) { open = "Zone" })
             }
         }
     }
@@ -132,7 +135,7 @@ private fun mapView(context: android.content.Context, p: City?) = WebView(contex
         #pin{position:fixed;left:50%;top:50%;width:44px;transform:translate(-50%,-100%);z-index:999;pointer-events:none}</style>
         <div id="m"></div>
         <svg id="pin" viewBox="0 0 44 60"><path d="M22 40V59" stroke="#00342e" stroke-width="3"/>
-        <path fill="#006a60" stroke="#fff" stroke-width="2" d="M22 2L28 8H36V16L42 22L36 28V36H28L22 42L16 36H8V28L2 22L8 16V8H16Z"/>
+        <path fill="#006a60" stroke="#fff" stroke-width="2" d="M22 2a20 20 0 1 1 0 40a20 20 0 1 1 0-40Z"/>
         <circle cx="22" cy="22" r="6" fill="#fff"/></svg>
         <script>var map=L.map('m').setView([${p?.lat ?: 23.8},${p?.lng ?: 90.4}],11);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',

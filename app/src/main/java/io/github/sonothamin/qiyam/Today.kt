@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -9,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -34,10 +35,11 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
     val to = forbidden?.to ?: current?.end ?: next.start
     val progress = (Duration.between(from, now).seconds.toFloat() /
         Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val accent = if (forbidden != null) c.error else c.primary
-    val fg = if (forbidden != null) c.onErrorContainer else c.onSurface
+    val (soft, strong) = caution()
+    val accent = if (forbidden != null) strong else c.primary
+    val fg = c.onSurface
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
-        .background(if (forbidden != null) c.errorContainer else c.surfaceContainerHigh)
+        .background(if (forbidden != null) soft else c.surfaceContainerHigh)
         .padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -54,7 +56,7 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
             val x = r + (size.width - 2 * r) * progress
             drawLine(c.outlineVariant, Offset(r, r), Offset(size.width - r, r), 6.dp.toPx(), StrokeCap.Round)
             drawLine(accent, Offset(r, r), Offset(x, r), 6.dp.toPx(), StrokeCap.Round)
-            drawPath(Path().apply { khatam(Offset(x, r), r) }, accent)
+            drawCircle(accent, r, Offset(x, r))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(from.clock(), style = MaterialTheme.typography.labelMedium, color = fg)
@@ -77,17 +79,19 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
     }
 }
 
-/** A forbidden time drawn inside the prayer card it falls beside. */
+/** A forbidden time noted inside the prayer card it falls beside; tinted only while it is on. */
 @Composable
 private fun Band(f: Forbidden, active: Boolean) {
-    val c = MaterialTheme.colorScheme
-    val fg = if (active) c.onError else c.onErrorContainer
-    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-        .background(if (active) c.error else c.errorContainer).padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NoEntry(16.dp, fg)
-        Text(f.label, Modifier.weight(1f), color = fg, style = MaterialTheme.typography.labelLarge)
-        Text("${f.from.clock()} – ${f.to.clock()}", color = fg, style = MaterialTheme.typography.labelLarge)
+    val (soft, strong) = caution()
+    val fg = if (active) strong else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().clip(CircleShape).background(if (active) soft else Color.Transparent)
+        // The icon sits under the badge and the name under the prayer's name.
+        .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        NoEntry(14.dp, strong)
+        Text(f.label, Modifier.weight(1f).padding(start = 34.dp), color = fg,
+            style = MaterialTheme.typography.bodySmall)
+        Text("${f.from.clock()} – ${f.to.clock()}", color = fg, style = MaterialTheme.typography.bodySmall)
     }
 }
 

@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -25,7 +27,7 @@ fun Banner(line: String) {
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
         .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Mark(Icons.Rounded.Star, 64.dp, c.primary, c.onPrimary)
+        Mark(ImageVector.vectorResource(R.drawable.ic_notify), 64.dp, c.primary, c.onPrimary)
         Text("Qiyam", style = MaterialTheme.typography.displayMedium, color = c.onPrimaryContainer)
         Text(line, textAlign = TextAlign.Center, color = c.onPrimaryContainer)
     }

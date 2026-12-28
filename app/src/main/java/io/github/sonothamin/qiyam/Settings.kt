@@ -1,6 +1,11 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -27,11 +32,23 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         TopAppBar(title = { Text("Settings") })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            var name by remember { mutableStateOf(cfg.name.orEmpty()) }
-            LaunchedEffect(cfg.name) { if (cfg.name.orEmpty() != name.trim()) name = cfg.name.orEmpty() }
-            OutlinedTextField(name, { name = it.take(30); save(cfg.copy(name = name.trim())) },
-                Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your name") },
-                leadingIcon = { Icon(Icons.Rounded.Person, null) }, shape = MaterialTheme.shapes.extraLarge)
+            var name by remember(cfg.name) { mutableStateOf(cfg.name.orEmpty()) }
+            var editing by remember { mutableStateOf(false) }
+            val focus = LocalFocusManager.current
+            fun done() {
+                name = name.trim()
+                save(cfg.copy(name = name))
+                focus.clearFocus()
+            }
+            val tick: @Composable () -> Unit = { IconButton({ done() }) { Icon(Icons.Rounded.Check, "Save name") } }
+            OutlinedTextField(name, { name = it.take(30) },
+                Modifier.fillMaxWidth().onFocusChanged { editing = it.isFocused },
+                singleLine = true, label = { Text("Your name") },
+                leadingIcon = { Icon(Icons.Rounded.Person, null) },
+                trailingIcon = if (editing) tick else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { done() }),
+                shape = MaterialTheme.shapes.extraLarge)
             Tile(Icons.Rounded.LocationOn, "Location", cfg.place?.name.orEmpty()) { page = "location" }
             Tile(Icons.Rounded.DateRange, "Calculation", methodLabel(cfg.calc, cfg.place)) { page = "calc" }
             Tile(Icons.Rounded.Notifications, "Notifications", if (cfg.notify.on) "On" else "Off") { page = "notify" }

@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -14,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,17 +44,17 @@ fun FullScreen(title: String, close: () -> Unit, content: @Composable ColumnScop
 fun Page(title: String, back: () -> Unit) = TopAppBar(title = { Text(title) }, navigationIcon = {
     IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } })
 
-/** An icon set on the eight-point star. */
+/** An icon set on a round backing. */
 @Composable
 fun Mark(icon: ImageVector, size: Dp = 40.dp, color: Color = MaterialTheme.colorScheme.primaryContainer,
          tint: Color = MaterialTheme.colorScheme.onPrimaryContainer) =
-    Box(Modifier.size(size).background(color, Khatam), Alignment.Center) {
+    Box(Modifier.size(size).background(color, CircleShape), Alignment.Center) {
         Icon(icon, null, Modifier.size(size * .5f), tint = tint)
     }
 
 /** The "not now" sign, for forbidden times. */
 @Composable
-fun NoEntry(size: Dp, color: Color = MaterialTheme.colorScheme.error) = Canvas(Modifier.size(size)) {
+fun NoEntry(size: Dp, color: Color = caution().second) = Canvas(Modifier.size(size)) {
     val w = this.size.minDimension * .12f
     val r = (this.size.minDimension - w) / 2
     drawCircle(color, r, style = Stroke(w))
@@ -85,8 +85,8 @@ fun DayDial(spans: List<Pair<Float, Float>>, now: Float?, modifier: Modifier = M
             if (now != null) {
                 val a = (now * 360f + 90f) * PI.toFloat() / 180f
                 val at = center + Offset(cos(a), sin(a)) * (box.width / 2)
-                drawPath(Path().apply { khatam(at, w) }, c.surface)
-                drawPath(Path().apply { khatam(at, w * .7f) }, c.onSurface)
+                drawCircle(c.surface, w, at)
+                drawCircle(c.onSurface, w * .6f, at)
             }
         }
         content()
@@ -123,7 +123,7 @@ fun Block(title: String? = null, content: @Composable ColumnScope.() -> Unit) = 
     content()
 }
 
-/** A large tappable row: star icon, title, current value. */
+/** A large tappable row: icon, title, current value. */
 @Composable
 fun Tile(icon: ImageVector, title: String, value: String, click: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)

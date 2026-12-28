@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -86,7 +88,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                 }
                 TIMES -> {
                     Title("How are times set?", "Match your local mosque. You can change this later.")
-                    Tile(Icons.Rounded.Star, "Method", methodLabel(draft.calc, draft.place)) { method = true }
+                    Tile(Icons.Rounded.Build, "Method", methodLabel(draft.calc, draft.place)) { method = true }
                     Text("Asr", style = MaterialTheme.typography.titleLarge)
                     AsrChooser(draft) { draft = draft.copy(hanafi = it) }
                 }
@@ -141,7 +143,7 @@ private fun Welcome() {
     val sample = listOf(.20f to .25f, .50f to .65f, .65f to .75f, .75f to .80f, .80f to .98f)
     DayDial(sample, .58f, Modifier.fillMaxWidth(.82f)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Mark(Icons.Rounded.Star, 56.dp, c.primary, c.onPrimary)
+            Mark(ImageVector.vectorResource(R.drawable.ic_notify), 56.dp, c.primary, c.onPrimary)
             Text("Qiyam", style = MaterialTheme.typography.displayMedium)
         }
     }

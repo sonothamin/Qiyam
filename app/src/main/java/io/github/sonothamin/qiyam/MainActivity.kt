@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -90,7 +91,7 @@ class MainActivity : ComponentActivity() {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 Status.entries.drop(1).forEach { s ->
                                     Column(Modifier.clickable { log(s) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                        StatusBadge(s, 64); Text(s.label)
+                                        StatusBadge(s, 64, CircleShape); Text(s.label)
                                     }
                                 }
                             }

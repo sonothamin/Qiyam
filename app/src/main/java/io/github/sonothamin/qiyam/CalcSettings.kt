@@ -24,7 +24,7 @@ fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
         Page("Calculation", back)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(Icons.Rounded.Star, "Method", methodLabel(k, cfg.place)) { method = true }
+            Tile(Icons.Rounded.Build, "Method", methodLabel(k, cfg.place)) { method = true }
             Text("Asr", style = MaterialTheme.typography.titleLarge)
             AsrChooser(cfg) { save(cfg.copy(hanafi = it)) }
             Block("Isha ends at") { Segments(listOf("Midnight", "Fajr"), k.v[3]) { set(3, it) } }
