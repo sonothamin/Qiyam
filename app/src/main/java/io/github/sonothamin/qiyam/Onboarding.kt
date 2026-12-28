@@ -111,10 +111,17 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                             color = MaterialTheme.colorScheme.primary)
                         Say("Where do you pray?")
                         Aside("Prayer times follow the sun, so they change from place to place.")
-                        draft.place?.let { Choice(it.name, "Got it. Tap to change.", true) { search = true } }
-                        Choice("Where I am now", if (locator.busy) "Finding you…" else "Asks for location access",
-                            false) { if (!locator.busy) locator.go() }
-                        Choice("Somewhere I’ll type", "Search by city, no permission needed", false) { search = true }
+                        // Once there is an answer it stands alone; tapping it opens search, which also locates.
+                        val place = draft.place
+                        if (place != null) Choice(place.name, "Got it. Tap to change.", true) { search = true }
+                        else {
+                            Choice("Where I am now",
+                                if (locator.busy) "Finding you…" else "Asks for location access", false) {
+                                if (!locator.busy) locator.go()
+                            }
+                            Choice("Somewhere I’ll type", "Search by city, no permission needed", false) {
+                                search = true }
+                        }
                         if (locator.busy) LoadingIndicator()
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
