@@ -22,7 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
 
 /** theme: 0 follows the device, 1 light, 2 dark. */
-data class Config(val name: String?, val city: Int, val hanafi: Boolean, val theme: Int, val dynamic: Boolean)
+data class Config(val name: String?, val place: City?, val hanafi: Boolean, val theme: Int, val dynamic: Boolean)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,11 +31,11 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("qiyam", MODE_PRIVATE)
         val db = Db(applicationContext)
         setContent {
-            var cfg by remember { mutableStateOf(Config(prefs.getString("name", null), prefs.getInt("city", 0),
+            var cfg by remember { mutableStateOf(Config(prefs.getString("name", null), prefs.place(),
                 prefs.getBoolean("hanafi", true), prefs.getInt("theme", 0), prefs.getBoolean("dynamic", true))) }
             fun save(n: Config) {
                 cfg = n
-                prefs.edit().putString("name", n.name).putInt("city", n.city).putBoolean("hanafi", n.hanafi)
+                prefs.edit().putString("name", n.name).putPlace(n.place).putBoolean("hanafi", n.hanafi)
                     .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).apply()
             }
             val dark = if (cfg.theme == 0) isSystemInDarkTheme() else cfg.theme == 2
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
                 BackHandler(tab != 0) { tab = 0 }
                 Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
-                    if (cfg.name != null) NavigationBar {
+                    if (cfg.name != null && cfg.place != null) NavigationBar {
                         listOf("Home" to Icons.Rounded.Home, "Calendar" to Icons.Rounded.DateRange,
                             "Settings" to Icons.Rounded.Settings).forEachIndexed { i, (label, icon) ->
                             NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(label) })
@@ -59,9 +59,10 @@ class MainActivity : ComponentActivity() {
                 }) { pad ->
                     Box(Modifier.fillMaxSize().padding(pad)) {
                         val name = cfg.name
-                        if (name == null) Onboarding(cfg, ::save)
+                        val place = cfg.place
+                        if (name == null || place == null) Onboarding(cfg, ::save)
                         else when (tab) {
-                            0 -> Today(name, CITIES[cfg.city], cfg.hanafi, db, version, edit)
+                            0 -> Today(name, place, cfg.hanafi, db, version, edit)
                             1 -> CalendarScreen(db, version, edit)
                             else -> Settings(cfg, ::save)
                         }

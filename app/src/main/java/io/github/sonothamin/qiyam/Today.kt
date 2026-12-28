@@ -39,8 +39,8 @@ fun Today(name: String, city: City, hanafi: Boolean, db: Db, version: Int, edit:
         } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Column(Modifier.fillMaxWidth().clip(MaterialShapes.Arch.toShape()).background(c.primaryContainer)
-                .padding(top = 56.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.primaryContainer)
+                .padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(PRAYERS[next].second, fontFamily = Amiri, color = c.onPrimaryContainer,
                     style = MaterialTheme.typography.displayMedium)
                 Text(if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m",

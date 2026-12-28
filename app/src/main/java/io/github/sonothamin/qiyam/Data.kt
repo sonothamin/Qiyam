@@ -19,17 +19,6 @@ val PRAYERS = listOf("Fajr" to "الفجر", "Dhuhr" to "الظهر", "Asr" to "
 data class City(val name: String, val lat: Double, val lng: Double, val zone: String,
                 val method: CalculationMethod)
 
-val CITIES = listOf(
-    City("Dhaka", 23.81, 90.41, "Asia/Dhaka", CalculationMethod.KARACHI),
-    City("Karachi", 24.86, 67.01, "Asia/Karachi", CalculationMethod.KARACHI),
-    City("Makkah", 21.42, 39.83, "Asia/Riyadh", CalculationMethod.UMM_AL_QURA),
-    City("Dubai", 25.20, 55.27, "Asia/Dubai", CalculationMethod.DUBAI),
-    City("Cairo", 30.04, 31.24, "Africa/Cairo", CalculationMethod.EGYPTIAN),
-    City("London", 51.51, -0.13, "Europe/London", CalculationMethod.MUSLIM_WORLD_LEAGUE),
-    City("New York", 40.71, -74.01, "America/New_York", CalculationMethod.NORTH_AMERICA),
-    City("Kuala Lumpur", 3.14, 101.69, "Asia/Kuala_Lumpur", CalculationMethod.MUSLIM_WORLD_LEAGUE),
-)
-
 fun times(city: City, hanafi: Boolean, date: LocalDate): List<java.time.ZonedDateTime> {
     val params = city.method.parameters
     params.madhab = if (hanafi) Madhab.HANAFI else Madhab.SHAFI

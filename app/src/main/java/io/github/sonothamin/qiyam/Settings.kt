@@ -28,7 +28,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row("Name", cfg.name.orEmpty(), "name")
-                Row("City", CITIES[cfg.city].name, "city")
+                Row("Location", cfg.place?.name.orEmpty(), "place")
                 Row("Asr time", MADHABS[if (cfg.hanafi) 0 else 1], "asr")
             }
             Text("Theme", style = MaterialTheme.typography.titleLarge)
@@ -46,12 +46,12 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
     }
     dialog?.let { key ->
         AlertDialog(onDismissRequest = { dialog = null },
-            title = { Text(when (key) { "name" -> "Name"; "city" -> "City"; else -> "Asr time" }) },
+            title = { Text(when (key) { "name" -> "Name"; "place" -> "Location"; else -> "Asr time" }) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     when (key) {
                         "name" -> OutlinedTextField(draft, { draft = it.take(30) }, singleLine = true)
-                        "city" -> Choices(CITIES.map { it.name }, cfg.city) { save(cfg.copy(city = it)); dialog = null }
+                        "place" -> LocationPicker(cfg.place) { save(cfg.copy(place = it)) }
                         else -> Choices(MADHABS, if (cfg.hanafi) 0 else 1) { save(cfg.copy(hanafi = it == 0)); dialog = null }
                     }
                 }
@@ -60,7 +60,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit) {
                 TextButton({
                     if (key == "name") save(cfg.copy(name = draft.trim()))
                     dialog = null
-                }, enabled = key != "name" || draft.isNotBlank()) { Text(if (key == "name") "Save" else "Cancel") }
+                }, enabled = key != "name" || draft.isNotBlank()) { Text(if (key == "name") "Save" else "Done") }
             })
     }
 }
