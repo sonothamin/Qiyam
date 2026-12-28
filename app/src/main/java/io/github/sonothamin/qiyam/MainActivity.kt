@@ -1,18 +1,28 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
+
+/** theme: 0 follows the device, 1 light, 2 dark. */
+data class Config(val name: String?, val city: Int, val hanafi: Boolean, val theme: Int, val dynamic: Boolean)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,45 +31,57 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("qiyam", MODE_PRIVATE)
         val db = Db(applicationContext)
         setContent {
-            QiyamTheme {
-                var name by remember { mutableStateOf(prefs.getString("name", null)) }
+            var cfg by remember { mutableStateOf(Config(prefs.getString("name", null), prefs.getInt("city", 0),
+                prefs.getBoolean("hanafi", true), prefs.getInt("theme", 0), prefs.getBoolean("dynamic", true))) }
+            fun save(n: Config) {
+                cfg = n
+                prefs.edit().putString("name", n.name).putInt("city", n.city).putBoolean("hanafi", n.hanafi)
+                    .putInt("theme", n.theme).putBoolean("dynamic", n.dynamic).apply()
+            }
+            val dark = if (cfg.theme == 0) isSystemInDarkTheme() else cfg.theme == 2
+            LaunchedEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
+            }
+            QiyamTheme(dark, cfg.dynamic) {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 var version by remember { mutableIntStateOf(0) }
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
-                Scaffold(bottomBar = {
-                    if (name != null) NavigationBar {
-                        listOf("Today", "Journey").forEachIndexed { i, label ->
-                            NavigationBarItem(tab == i, { tab = i },
-                                icon = { Text(listOf("☪", "▦")[i], style = MaterialTheme.typography.titleLarge) },
-                                label = { Text(label) })
+                val edit = { d: LocalDate, p: Int -> editing = d to p }
+                BackHandler(tab != 0) { tab = 0 }
+                Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
+                    if (cfg.name != null) NavigationBar {
+                        listOf("Home" to Icons.Rounded.Home, "Calendar" to Icons.Rounded.DateRange,
+                            "Settings" to Icons.Rounded.Settings).forEachIndexed { i, (label, icon) ->
+                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(label) })
                         }
                     }
                 }) { pad ->
                     Box(Modifier.fillMaxSize().padding(pad)) {
-                        val n = name
-                        if (n == null) Onboarding(prefs) { name = it }
-                        else if (tab == 0) Today(n, prefs, db, version) { d, p -> editing = d to p }
-                        else Journey(db, version) { d, p -> editing = d to p }
+                        val name = cfg.name
+                        if (name == null) Onboarding(cfg, ::save)
+                        else when (tab) {
+                            0 -> Today(name, CITIES[cfg.city], cfg.hanafi, db, version, edit)
+                            1 -> CalendarScreen(db, version, edit)
+                            else -> Settings(cfg, ::save)
+                        }
                     }
                 }
                 editing?.let { (date, i) ->
+                    fun log(s: Status) { db.set(date, i, s); version++; editing = null }
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
-                        Column(Modifier.fillMaxWidth().padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(PRAYERS[i].second, fontFamily = Amiri, style = MaterialTheme.typography.displayMedium)
                             Text(PRAYERS[i].first, style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(24.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 Status.entries.drop(1).forEach { s ->
-                                    Surface(onClick = { db.set(date, i, s); version++; editing = null },
-                                        shape = MaterialTheme.shapes.large) {
-                                        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            StatusStar(s, 60); Text(s.label)
-                                        }
+                                    Column(Modifier.clickable { log(s) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                        StatusBadge(s, 64); Text(s.label)
                                     }
                                 }
                             }
-                            TextButton({ db.set(date, i, Status.NONE); version++; editing = null }) { Text("Clear log") }
+                            TextButton({ log(Status.NONE) }) { Text("Clear") }
                         }
                     }
                 }
