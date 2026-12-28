@@ -1,0 +1,72 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+package io.github.sonothamin.qiyam
+
+import android.icu.text.TimeZoneNames
+import android.icu.util.TimeZone
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+
+/** "GMT+06:00" for the offset in force right now. */
+fun gmt(id: String) = "GMT" + ZoneId.of(id).rules.getOffset(Instant.now()).id.replace("Z", "+00:00")
+
+private class Zone(val id: String, val city: String, val detail: String, val offset: Int, val label: String) {
+    // Also matches the short form, such as "+6" or "+5:30".
+    val keys = "$city $detail $label ${label.replace("+0", "+").replace("-0", "-").removeSuffix(":00")} $id"
+}
+
+/** One entry per real location, west to east. */
+private fun zones(): List<Zone> {
+    val names = TimeZoneNames.getInstance(Locale.getDefault())
+    val now = Instant.now()
+    return TimeZone.getAvailableIDs(TimeZone.SystemTimeZoneType.CANONICAL_LOCATION, null, null).mapNotNull { id ->
+        runCatching {
+            val city = names.getExemplarLocationName(id) ?: id.substringAfterLast('/').replace('_', ' ')
+            val country = Locale("", TimeZone.getRegion(id)).displayCountry
+            val name = TimeZone.getTimeZone(id).getDisplayName(false, TimeZone.LONG, Locale.getDefault())
+            Zone(id, city, "$country, $name", ZoneId.of(id).rules.getOffset(now).totalSeconds, gmt(id))
+        }.getOrNull()
+    }.sortedWith(compareBy({ it.offset }, { it.city }))
+}
+
+@Composable
+fun ZonePicker(selected: String, pick: (String) -> Unit, close: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val all = remember { zones() }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(query) {
+        val q = query.trim().replace("utc", "gmt", true).replace("gmt ", "gmt", true)
+        all.filter { it.keys.contains(q, true) }
+    }
+    val list = rememberLazyListState((all.indexOfFirst { it.id == selected } - 2).coerceAtLeast(0))
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        TextField(query, { query = it; list.requestScrollToItem(0) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            singleLine = true, shape = CircleShape, placeholder = { Text("City, country or GMT+6") },
+            leadingIcon = { Icon(Icons.Rounded.Search, null) },
+            colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent))
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(Modifier.fillMaxSize(), state = list) {
+            items(shown, key = { it.id }) { z ->
+                val on = z.id == selected
+                ListItem(headlineContent = { Text(z.city) }, supportingContent = { Text(z.detail) },
+                    trailingContent = { Text(z.label, style = MaterialTheme.typography.titleMedium, color = c.primary) },
+                    colors = ListItemDefaults.colors(containerColor = if (on) c.secondaryContainer else Color.Transparent),
+                    modifier = Modifier.clickable { pick(z.id) })
+            }
+        }
+    }
+}

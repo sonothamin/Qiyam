@@ -18,8 +18,6 @@ import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -85,7 +83,7 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     val z = ZoneId.of(zone)
                     Text(zoneName(zone), color = c.primary, style = MaterialTheme.typography.titleLarge)
-                    Text("GMT " + z.rules.getOffset(Instant.now()).id.replace("Z", "+00:00"))
+                    Text(gmt(zone))
                     Text(if (z.rules.transitionRules.isEmpty()) "No daylight saving time"
                         else if (z.rules.isDaylightSavings(Instant.now())) "Daylight saving time on"
                         else "Daylight saving time off")
@@ -110,18 +108,19 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                 ListItem(headlineContent = { Text("Automatic time zone") }, colors = item,
                     supportingContent = { Text("From your phone") },
                     trailingContent = { Switch(cfg.zone == null, { save(cfg.copy(zone = if (it) null else zone)) }) })
-                ListItem(headlineContent = { Text("Time zone") }, supportingContent = { Text(zoneName(zone)) },
+                ListItem(headlineContent = { Text("Time zone") }, supportingContent = { Text("${gmt(zone)}, ${zoneName(zone)}") },
                     colors = item, modifier = Modifier.clickable(enabled = cfg.zone != null) { text = ""; open = "Zone" })
             }
         }
     }
 
     val title = open
-    if (title != null && title != "Map") AlertDialog(onDismissRequest = { open = null }, title = {
-        Text(if (title == "Zone") "Time zone" else title) },
+    if (title == "Zone") ZonePicker(zone, { save(cfg.copy(zone = it)); open = null }) { open = null }
+    else if (title != null && title != "Map") AlertDialog(onDismissRequest = { open = null }, title = {
+        Text(title) },
         dismissButton = { TextButton({ open = null }) { Text("Cancel") } },
         confirmButton = {
-            if (title != "Zone") TextButton({
+            TextButton({
                 if (title == "Search") scope.launch {
                     results = searchPlaces(ctx, text)
                 } else {
@@ -139,12 +138,6 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                     ListItem(headlineContent = { Text(r.name) },
                         supportingContent = { Text("%.2f, %.2f".format(r.lat, r.lng)) },
                         modifier = Modifier.clickable { pick(r) })
-                }
-                if (title == "Zone") LazyColumn(Modifier.height(300.dp)) {
-                    items(ZoneId.getAvailableZoneIds().filter { it.contains(text.replace(' ', '_'), true) }.sorted()) {
-                        ListItem(headlineContent = { Text(it) },
-                            modifier = Modifier.clickable { save(cfg.copy(zone = it)); open = null })
-                    }
                 }
             }
         })
