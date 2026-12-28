@@ -31,7 +31,6 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
     var day = if (full(today)) today else today.minusDays(1)
     var streak = 0
     while (full(day)) { streak++; day = day.minusDays(1) }
-    val inMonth = all.filterKeys { YearMonth.from(it) == month }.values
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Calendar") })
@@ -92,15 +91,6 @@ fun CalendarScreen(db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
                         StatusBadge(all[picked]?.get(i) ?: Status.NONE, 56)
                         Text(p, style = MaterialTheme.typography.labelMedium)
                     }
-                }
-            }
-            PRAYERS.forEachIndexed { i, p ->
-                val logged = inMonth.count { it[i] != Status.NONE && it[i] != Status.EXCUSED }
-                val rate = if (logged == 0) 0f else inMonth.count { it[i].done() } / logged.toFloat()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(p, Modifier.width(80.dp), style = MaterialTheme.typography.titleMedium)
-                    LinearWavyProgressIndicator(progress = { rate }, modifier = Modifier.weight(1f))
-                    Text(if (logged == 0) "–" else "${(rate * 100).toInt()}%", Modifier.width(52.dp).padding(start = 12.dp))
                 }
             }
         }

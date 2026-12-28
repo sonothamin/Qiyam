@@ -30,12 +30,11 @@ private fun grain(ink: Color): Brush {
  * Its points are measured on a drawing 843 wide and scale with the width.
  */
 @Composable
-fun Modifier.arch(shown: Float): Modifier {
+fun Modifier.arch(): Modifier {
     val ink = MaterialTheme.colorScheme.onSurface
     val paper = MaterialTheme.colorScheme.background
     val grain = remember(ink) { grain(ink) }
     return drawBehind {
-        if (shown == 0f) return@drawBehind
         val u = size.width / 843f
         val path = Path().apply {
             moveTo(181 * u, 1220 * u)
@@ -49,9 +48,9 @@ fun Modifier.arch(shown: Float): Modifier {
             lineTo(1071 * u, 1220 * u)
         }
         drawPath(path, Brush.verticalGradient(listOf(ink.copy(alpha = .055f), ink.copy(alpha = .02f)),
-            394 * u, 1220 * u), alpha = shown)
-        drawPath(path, grain, alpha = shown)
-        drawPath(path, ink, alpha = .16f * shown, style = Stroke(21 * u))
+            394 * u, 1220 * u))
+        drawPath(path, grain)
+        drawPath(path, ink, alpha = .16f, style = Stroke(21 * u))
         drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), 800 * u, 1200 * u),
             Offset(0f, 800 * u), Size(size.width, (size.height - 800 * u).coerceAtLeast(0f)))
     }

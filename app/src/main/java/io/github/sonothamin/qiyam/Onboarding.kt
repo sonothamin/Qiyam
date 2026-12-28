@@ -30,7 +30,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.sp
-import androidx.compose.animation.core.animateFloatAsState
 import java.time.*
 
 private const val WELCOME = 0
@@ -73,8 +72,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
     if (step > PLACE && draft.place == null) step = PLACE
     BackHandler(step > WELCOME) { step-- }
 
-    val niche by animateFloatAsState(if (step == WELCOME) 1f else 0f, label = "arch")
-    Column(Modifier.fillMaxSize().arch(niche).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().arch().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (step > WELCOME) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
@@ -168,10 +166,10 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
         method = false }
 }
 
-/** The name to greet by, passing over short forms such as "Md." that come before it. */
+/** The name to greet by, passing over initials and short forms such as "Md." that come before it. */
 private fun firstName(full: String): String {
     val words = full.trim().split(Regex("\\s+"))
-    return words.firstOrNull { !it.endsWith('.') && it.lowercase() !in setOf("md", "mst") } ?: words.first()
+    return words.firstOrNull { it.length > 1 && !it.endsWith('.') && it.lowercase() !in setOf("md", "mst") } ?: words.first()
 }
 
 @Composable
@@ -221,6 +219,6 @@ private fun AllSet(cfg: Config, name: String) {
                 .asSequence()
         }.first { it.second.isAfter(now) }
     }
-    Say(if (name.isEmpty()) "You’re all set." else "You’re all set, $name.")
+    Say(if (name.isEmpty()) "You’re all set." else "You’re all set, ${firstName(name)}.")
     Aside("Next is ${PRAYERS[next.first]} at ${next.second.clock()} in ${city.name}.")
 }
