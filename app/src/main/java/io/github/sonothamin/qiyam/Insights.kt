@@ -8,12 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -68,44 +62,10 @@ fun Insights(r: Record) {
     val c = MaterialTheme.colorScheme
     val start = r.today.withDayOfMonth(1)
     val month = r.days(start)
-    // The streak in a star, beside this month as a ring.
-    val shares = listOf(Status.PRAYED to c.primary, Status.QADHA to c.tertiary,
-        Status.MISSED to c.error, Status.EXCUSED to c.outline)
-        .map { (status, color) -> Triple(status, color, r.count(month) { it == status }) }
-    val total = shares.sumOf { it.third }.coerceAtLeast(1)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.weight(1f).aspectRatio(1f).background(c.primaryContainer, Khatam), Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${r.streak}", style = MaterialTheme.typography.displayMedium, color = c.onPrimaryContainer)
-                Text("day streak", style = MaterialTheme.typography.labelMedium, color = c.onPrimaryContainer)
-                Text("best ${r.best}", style = MaterialTheme.typography.labelSmall, color = c.onPrimaryContainer)
-            }
-        }
-        Box(Modifier.weight(1f).aspectRatio(1f).padding(8.dp).drawBehind {
-            val w = 16.dp.toPx()
-            val at = Offset(w / 2, w / 2)
-            val box = Size(size.width - w, size.height - w)
-            drawArc(c.surfaceContainerHighest, 0f, 360f, false, at, box, style = Stroke(w))
-            var start = -90f
-            shares.forEach { (_, color, n) ->
-                val sweep = 360f * n / total
-                drawArc(color, start, sweep, false, at, box, style = Stroke(w))
-                start += sweep
-            }
-        }, Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${shares[0].third + shares[1].third}", style = MaterialTheme.typography.headlineMedium)
-                Text("this month", style = MaterialTheme.typography.labelMedium)
-            }
-        }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        shares.forEach { (status, _, n) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusBadge(status, 32)
-                Text("$n", style = MaterialTheme.typography.titleMedium)
-            }
-        }
+    Stat("${r.streak}", "day streak · best ${r.best}", Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Stat("${r.count(month) { it.done() }}", "prayed this month", Modifier.weight(1f))
+        Stat("${r.count(month) { it == Status.MISSED }}", "missed this month", Modifier.weight(1f))
     }
 
     // One tile per prayer per day: each was either prayed or not.
@@ -113,8 +73,7 @@ fun Insights(r: Record) {
         PRAYERS.forEachIndexed { i, p ->
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                SkyGlyph(Sky.entries[i], c.primary,
-                    Modifier.padding(end = 8.dp).size(20.dp).semantics { contentDescription = p })
+                Text(p, Modifier.width(60.dp), style = MaterialTheme.typography.labelMedium)
                 (1..r.today.lengthOfMonth()).forEach { n ->
                     val color = when (r.at(start.withDayOfMonth(n), i)) {
                         Status.PRAYED -> c.primary

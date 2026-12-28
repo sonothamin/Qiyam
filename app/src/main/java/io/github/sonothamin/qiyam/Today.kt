@@ -117,7 +117,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Column {
-            Text(if (name.isEmpty()) "Salam" else "Salam, ${firstName(name)}", style = MaterialTheme.typography.titleLarge)
+            Text(if (name.isEmpty()) "Salam!" else "Salam ${firstName(name)}!", style = MaterialTheme.typography.titleLarge)
             Text(DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " AH · " + city.name,
                 style = MaterialTheme.typography.bodyMedium)
         } })
