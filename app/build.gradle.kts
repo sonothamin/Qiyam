@@ -9,10 +9,32 @@ android {
         applicationId = "io.github.sonothamin.qiyam"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // CI counts up, as Play refuses a repeated code.
+        versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
         versionName = "0.1.0"
     }
     buildFeatures { compose = true }
+    val keystore = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (keystore != null) create("upload") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.findByName("upload")
+        }
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
