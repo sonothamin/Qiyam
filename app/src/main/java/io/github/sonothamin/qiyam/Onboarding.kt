@@ -29,6 +29,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.sp
 import java.time.*
 
 private const val WELCOME = 0
@@ -72,10 +78,11 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
     BackHandler(step > WELCOME) { step-- }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
+        Row(Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (step > WELCOME) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Spacer(Modifier.weight(1f))
+            if (step == WELCOME) AppMark()
             if (step in NAME..REMIND) Dots(step - NAME, REMIND - NAME + 1)
         }
         AnimatedContent(step, Modifier.weight(1f).widthIn(max = 480.dp).fillMaxWidth(),
@@ -86,10 +93,13 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                 vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
                 when (page) {
                     WELCOME -> {
-                        Text("Meet Qiyam.", style = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi),
+                        // Three clear steps down: the name, what it does, then the footnote.
+                        Text("Meet Qiyam.", style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
                             color = MaterialTheme.colorScheme.primary)
-                        Say("Qiyam reminds you when it’s time to pray and helps you keep track of your prayers.")
-                        Aside("It’s FOSS!")
+                        Text("Qiyam reminds you when it’s time to pray and helps you keep track of your prayers.",
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 30.sp))
+                        Text("It’s FOSS!", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     NAME -> {
                         Say("What should we call you?")
@@ -97,7 +107,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                     }
                     PLACE -> {
                         if (name.isNotBlank()) Text("Ahlan, ${firstName(name)}!",
-                            style = MaterialTheme.typography.displayMedium.copy(fontFamily = Kufi),
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary)
                         Say("Where do you pray?")
                         Aside("Prayer times follow the sun, so they change from place to place.")
@@ -158,6 +168,19 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
 private fun firstName(full: String): String {
     val words = full.trim().split(Regex("\\s+"))
     return words.firstOrNull { !it.endsWith('.') && it.lowercase() !in setOf("md", "mst") } ?: words.first()
+}
+
+/** The app's mark, turning and growing into place. */
+@Composable
+private fun AppMark() {
+    val entry = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entry.animateTo(1f, spring(dampingRatio = .6f, stiffness = 90f)) }
+    Icon(ImageVector.vectorResource(R.drawable.ic_mark), "Qiyam", Modifier.size(96.dp).graphicsLayer {
+        scaleX = entry.value
+        scaleY = entry.value
+        rotationZ = (entry.value - 1f) * 135f
+        alpha = entry.value.coerceIn(0f, 1f)
+    }, MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
