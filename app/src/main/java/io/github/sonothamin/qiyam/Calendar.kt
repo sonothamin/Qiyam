@@ -11,6 +11,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
@@ -80,29 +86,32 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                 val d = week.getOrNull(i)
                                 Box(Modifier.weight(1f).aspectRatio(1f).padding(3.dp)) {
                                     if (d != null) {
-                                        Column(Modifier.fillMaxSize().clip(CircleShape)
-                                            .background(if (d == picked) c.primary else Color.Transparent)
-                                            .border(2.dp, if (d == today) c.primary else Color.Transparent, CircleShape)
-                                            .clickable(enabled = d <= today) { picked = d },
-                                            Arrangement.Center, Alignment.CenterHorizontally) {
-                                            Text("${d.dayOfMonth}", color = when {
-                                                d == picked -> c.onPrimary
-                                                d > today -> c.outline
-                                                else -> c.onSurface
-                                            })
-                                            // One dot for each prayer.
-                                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        // A ring in five parts, one for each prayer, clockwise from Fajr.
+                                        Box(Modifier.fillMaxSize().clip(CircleShape)
+                                            .background(if (d == picked) c.primaryContainer else Color.Transparent)
+                                            .clickable(enabled = d <= today) { picked = d }
+                                            .drawBehind {
+                                                val w = 3.dp.toPx()
                                                 repeat(5) { i ->
                                                     val st = record.at(d, i)
-                                                    Box(Modifier.size(4.dp).background(when {
-                                                        st == Status.NONE -> Color.Transparent
-                                                        d == picked -> c.onPrimary.copy(alpha = if (st.done()) 1f else .35f)
-                                                        st.done() -> c.primary
+                                                    if (st != Status.NONE) drawArc(when {
+                                                        st == Status.QADHA -> c.tertiary
+                                                        st == Status.PRAYED -> c.primary
                                                         st == Status.MISSED -> c.error
                                                         else -> c.outline
-                                                    }, CircleShape))
+                                                    }, -90f + i * 72f + 6f, 60f, false, Offset(w / 2, w / 2),
+                                                        Size(size.width - w, size.height - w),
+                                                        style = Stroke(w, cap = StrokeCap.Round))
                                                 }
-                                            }
+                                            }, Alignment.Center) {
+                                            Text("${d.dayOfMonth}",
+                                                fontWeight = if (d == today) FontWeight.Bold else null,
+                                                color = when {
+                                                    d == picked -> c.onPrimaryContainer
+                                                    d > today -> c.outline
+                                                    d == today -> c.primary
+                                                    else -> c.onSurface
+                                                })
                                         }
                                     }
                                 }

@@ -1,5 +1,6 @@
 package io.github.sonothamin.qiyam
 
+import androidx.core.content.edit
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -59,7 +60,7 @@ object Reminders {
 
     /** Forgets anything already due, so a changed setting does not ring for the past. */
     fun reset(ctx: Context) {
-        ctx.prefs().edit().putLong("fired", System.currentTimeMillis()).apply()
+        ctx.prefs().edit { putLong("fired", System.currentTimeMillis()) }
         schedule(ctx)
     }
 
@@ -83,7 +84,7 @@ object Reminders {
         val since = maxOf(ctx.prefs().getLong("fired", 0), now - 1_800_000)
         val cfg = ctx.prefs().config()
         if (cfg.notify.on) events(cfg).filter { it.at in (since + 1)..now }.forEach { post(ctx, cfg, it) }
-        ctx.prefs().edit().putLong("fired", now).apply()
+        ctx.prefs().edit { putLong("fired", now) }
         schedule(ctx)
     }
 

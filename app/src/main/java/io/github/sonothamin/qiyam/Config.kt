@@ -1,5 +1,6 @@
 package io.github.sonothamin.qiyam
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import java.time.ZoneId
@@ -27,8 +28,10 @@ fun SharedPreferences.config() = Config(getString("name", null), place(),
     Notify(getBoolean("notify", false), getInt("notifyPrayers", 31), getInt("notifyEarly", 0),
         getInt("notifyEnding", 0)))
 
-fun SharedPreferences.save(c: Config) = edit().putString("name", c.name).putPlace(c.place)
+fun SharedPreferences.save(c: Config) = edit {
+    putString("name", c.name).putPlace(c.place)
     .putBoolean("hanafi", c.hanafi).putInt("theme", c.theme).putBoolean("dynamic", c.dynamic)
     .putBoolean("auto", c.auto).putString("zone", c.zone).putString("calc", c.calc.v.joinToString(","))
     .putBoolean("notify", c.notify.on).putInt("notifyPrayers", c.notify.prayers)
-    .putInt("notifyEarly", c.notify.early).putInt("notifyEnding", c.notify.ending).apply()
+    .putInt("notifyEarly", c.notify.early).putInt("notifyEnding", c.notify.ending)
+}

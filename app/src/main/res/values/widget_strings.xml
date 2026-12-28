@@ -1,4 +1,15 @@
 <resources>
     <string name="widget_prayer">Current prayer, time left, next prayer, location and Hijri date</string>
     <string name="widget_prayer_small">Current prayer, time left and what comes next</string>
+    <string name="widget_text_arabic" translatable="false">العصر</string>
+    <string name="widget_text_20_rajab_1448_ah" translatable="false">20 Rajab 1448 AH</string>
+    <string name="widget_text_dhaka" translatable="false">Dhaka</string>
+    <string name="widget_text_asr" translatable="false">Asr</string>
+    <string name="widget_text_now">now</string>
+    <string name="widget_text_1_24_10_left" translatable="false">1:24:10 left</string>
+    <string name="widget_text_3_39_pm" translatable="false">3:39 PM</string>
+    <string name="widget_text_5_20_pm" translatable="false">5:20 PM</string>
+    <string name="widget_text_next">Next</string>
+    <string name="widget_text_maghrib_5_20_pm" translatable="false">Maghrib  5:20 PM</string>
+    <string name="widget_text_open_qiyam_to_set_your_place">Open Qiyam to set your place</string>
 </resources>

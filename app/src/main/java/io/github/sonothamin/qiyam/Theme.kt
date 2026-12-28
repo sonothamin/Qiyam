@@ -32,10 +32,11 @@ private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغ�
 
 /** The prayer's name in Kufic, faint enough to read as part of the surface. */
 @Composable
-fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null) =
+fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null,
+              color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)) =
     // Decoration: the name is already there in text, so screen readers skip it.
     Text(if (prayer == 1 && date?.dayOfWeek == java.time.DayOfWeek.FRIDAY) "الجمعة" else ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
-        fontSize = size.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f),
+        fontSize = size.sp, color = color,
         textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 
 @Composable
@@ -44,9 +45,13 @@ fun QiyamTheme(dark: Boolean, dynamic: Boolean, content: @Composable () -> Unit)
     val colors = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
         dark -> darkColorScheme(primary = Color(0xFF82D5C8), onPrimary = Color(0xFF003731),
-            primaryContainer = Color(0xFF005048), onPrimaryContainer = Color(0xFF9EF2E4))
+            primaryContainer = Color(0xFF005048), onPrimaryContainer = Color(0xFF9EF2E4),
+            tertiary = Color(0xFFF2BF48), onTertiary = Color(0xFF402D00),
+            tertiaryContainer = Color(0xFF5C4300), onTertiaryContainer = Color(0xFFFFDEA3))
         else -> lightColorScheme(primary = Color(0xFF006A60), onPrimary = Color.White,
-            primaryContainer = Color(0xFF9EF2E4), onPrimaryContainer = Color(0xFF00201C))
+            primaryContainer = Color(0xFF9EF2E4), onPrimaryContainer = Color(0xFF00201C),
+            tertiary = Color(0xFF7A5900), onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFFFDEA3), onTertiaryContainer = Color(0xFF261900))
     }
     val t = Typography()
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(),

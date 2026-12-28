@@ -10,9 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import java.time.*
@@ -24,73 +26,69 @@ private fun left(from: ZonedDateTime, to: ZonedDateTime): String {
     return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
 }
 
-/** The forbidden time if one is on; otherwise the running prayer, or the next. */
+/** The day's arch, with what is on now written inside it. */
 @Composable
-private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, gapStart: ZonedDateTime, next: Window,
-                 status: Status?, edit: (LocalDate, Int) -> Unit) {
+private fun Hero(now: ZonedDateTime, day: Day, log: List<Status>, forbidden: Forbidden?, current: Window?,
+                 gapStart: ZonedDateTime, next: Window, status: Status?, edit: (LocalDate, Int) -> Unit) {
     val c = MaterialTheme.colorScheme
     val shown = current ?: next
     val from = forbidden?.from ?: current?.start ?: gapStart
     val to = forbidden?.to ?: current?.end ?: next.start
-    val progress = (Duration.between(from, now).seconds.toFloat() /
-        Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
     val (soft, strong) = caution()
     val accent = if (forbidden != null) strong else c.primary
-    val fg = c.onSurface
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
-        .background(if (forbidden != null) soft else c.surfaceContainerHigh)
-        .arch(inCard = true).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (forbidden != null) "Forbidden time · ${forbidden.label}"
-                    else if (current != null) "${prayerName(shown.prayer, shown.date)} now" else "${prayerName(shown.prayer, shown.date)} next",
-                    style = MaterialTheme.typography.titleLarge, color = accent)
-                Text(left(now, to) + if (forbidden != null || current != null) " left" else "",
-                    style = MaterialTheme.typography.displayMedium, color = fg)
+    val paper = if (forbidden != null) soft else c.surfaceContainerLow
+    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(paper)) {
+        DayArch(day, log, now, from, to, accent, c.outlineVariant, strong, {
+            when (it) {
+                Status.PRAYED -> c.primary
+                Status.QADHA -> c.tertiary
+                Status.MISSED -> c.error
+                else -> c.outline
             }
-            if (forbidden != null) NoEntry(56.dp) else KuficName(shown.prayer, 48, date = shown.date)
-        }
-        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
-            val r = size.height / 2
-            val x = r + (size.width - 2 * r) * progress
-            drawLine(c.outlineVariant, Offset(r, r), Offset(size.width - r, r), 6.dp.toPx(), StrokeCap.Round)
-            drawLine(accent, Offset(r, r), Offset(x, r), 6.dp.toPx(), StrokeCap.Round)
-            drawPath(Path().apply { khatam(Offset(x, r), r) }, accent)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(from.clock(), style = MaterialTheme.typography.labelMedium, color = fg)
-            Text(to.clock(), style = MaterialTheme.typography.labelMedium, color = fg)
-        }
-        if (current != null && status != null) {
-            FilledTonalButton({ edit(current.date, current.prayer) }, Modifier.fillMaxWidth().height(48.dp)) {
-                Text(if (status == Status.NONE) "Log ${prayerName(current.prayer, current.date)}" else status.label)
-            }
-        }
-        if (current != null || forbidden != null) {
-            HorizontalDivider(color = c.outlineVariant)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Next: ${prayerName(next.prayer, next.date)}", Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium, color = fg)
-                Text("${next.start.clock()} · in ${left(now, next.start)}",
-                    style = MaterialTheme.typography.bodyMedium, color = fg)
+        }, paper, Modifier.matchParentSize())
+        Column(Modifier.fillMaxWidth().heightIn(min = 340.dp).padding(horizontal = 36.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+            if (forbidden != null) NoEntry(44.dp)
+            else SkyGlyph(Sky.entries[shown.prayer], accent, Modifier.size(44.dp))
+            KuficName(shown.prayer, 36, date = shown.date, color = accent)
+            Text(if (forbidden != null) "Forbidden · ${forbidden.label}"
+                else prayerName(shown.prayer, shown.date) + if (current != null) " now" else " next",
+                style = MaterialTheme.typography.titleMedium, color = accent, textAlign = TextAlign.Center)
+            Text(left(now, to), style = MaterialTheme.typography.displayMedium, color = c.onSurface)
+            Text("${from.clock()} – ${to.clock()}", style = MaterialTheme.typography.labelMedium,
+                color = c.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+            if (current != null && status != null) Button({ edit(current.date, current.prayer) },
+                Modifier.height(48.dp), colors = ButtonDefaults.buttonColors(containerColor = accent,
+                    contentColor = paper)) {
+                Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (status == Status.NONE) "Log" else status.label)
             }
         }
     }
+    if (current != null || forbidden != null) Row(Modifier.padding(top = 8.dp).fillMaxWidth()
+        .clip(CircleShape).background(c.secondaryContainer).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SkyGlyph(Sky.entries[next.prayer], c.onSecondaryContainer, Modifier.size(28.dp))
+        Text(prayerName(next.prayer, next.date), Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
+        Text("${next.start.clock()} · ${left(now, next.start)}",
+            style = MaterialTheme.typography.bodyMedium, color = c.onSecondaryContainer)
+    }
 }
 
-/** A forbidden time noted inside the prayer card it falls beside; tinted only while it is on. */
+/** A forbidden time beside a prayer: the sign and the hours, tinted only while it is on. */
 @Composable
 private fun Band(f: Forbidden, active: Boolean) {
     val (soft, strong) = caution()
     val fg = if (active) strong else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().clip(CircleShape).background(if (active) soft else Color.Transparent)
-        // The icon sits under the badge and the name under the prayer's name.
-        .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    val spoken = "Forbidden time, ${f.label}, ${f.from.clock()} to ${f.to.clock()}"
+    Row(Modifier.clip(CircleShape).background(if (active) soft else Color.Transparent)
+        .clearAndSetSemantics { contentDescription = spoken }.padding(horizontal = 15.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NoEntry(14.dp, strong)
-        Text(f.label, Modifier.weight(1f).padding(start = 34.dp), color = fg,
-            style = MaterialTheme.typography.bodySmall)
-        Text("${f.from.clock()} – ${f.to.clock()}", color = fg, style = MaterialTheme.typography.bodySmall)
+        Text("${f.from.clock()} – ${f.to.clock()}", color = fg, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -121,7 +119,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
         } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Hero(now, forbidden, current, gapStart, upcoming, status, edit)
+            Hero(now, today, log, forbidden, current, gapStart, upcoming, status, edit)
             Spacer(Modifier.height(16.dp))
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PRAYERS.forEachIndexed { i, p ->
@@ -134,29 +132,41 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                         // The noon band comes before Dhuhr; the others follow their prayer.
                         if (i == 1) bands.forEach { Band(it, now in it) }
                         Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            StatusBadge(log[i], locked = !open)
-                            Text(prayerName(i, date), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            val on = i == highlight
+                            Box(Modifier.size(44.dp, 56.dp).background(
+                                if (on) c.primary else c.surfaceContainerHighest, Mihrab), Alignment.BottomCenter) {
+                                SkyGlyph(Sky.entries[i], if (on) c.onPrimary else c.primary,
+                                    Modifier.padding(bottom = 8.dp).size(28.dp))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(prayerName(i, date), style = MaterialTheme.typography.titleLarge)
+                                KuficName(i, 14, date = date, color = c.onSurfaceVariant)
+                            }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(today.starts[i].clock(), style = MaterialTheme.typography.titleMedium)
-                                Text("to ${today.ends[i].clock()}", style = MaterialTheme.typography.bodySmall,
+                                Text("– ${today.ends[i].clock()}", style = MaterialTheme.typography.bodySmall,
                                     color = c.onSurfaceVariant)
                             }
+                            StatusBadge(log[i], 40, locked = !open)
                         }
                         if (i != 1) bands.forEach { Band(it, now in it) }
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
-            listOf(listOf("Suhoor" to today.starts[0].minusMinutes(calc.suhoor.toLong()),
-                "Imsak" to today.starts[0].minusMinutes(calc.imsak.toLong())),
-                listOf("Sunrise" to today.sunrise, "Midnight" to today.midnight)).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    pair.forEach { (label, time) ->
-                        Card(Modifier.weight(1f)) { Column(Modifier.padding(16.dp)) {
-                            Text(label, style = MaterialTheme.typography.labelMedium)
-                            Text(time.clock(), style = MaterialTheme.typography.titleLarge)
-                        } }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    Triple("Imsak", today.starts[0].minusMinutes(calc.imsak.toLong()), Sky.IMSAK),
+                    Triple("Suhoor", today.starts[0].minusMinutes(calc.suhoor.toLong()), Sky.SUHOOR),
+                    Triple("Sunrise", today.sunrise, Sky.FAJR),
+                    Triple("Midnight", today.midnight, Sky.ISHA),
+                ).forEach { (label, time, sky) ->
+                    Column(Modifier.weight(1f).background(c.surfaceContainer, Mihrab)
+                        .padding(top = 28.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        SkyGlyph(sky, c.primary, Modifier.size(28.dp))
+                        Text(time.clock(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                     }
                 }
             }

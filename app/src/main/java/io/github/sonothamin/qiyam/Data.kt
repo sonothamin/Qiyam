@@ -1,5 +1,6 @@
 package io.github.sonothamin.qiyam
 
+import androidx.core.database.sqlite.transaction
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -144,13 +145,8 @@ class Db(context: Context) : SQLiteOpenHelper(context, "qiyam.db", null, 1) {
 
     /** Writes many entries at once, replacing any for the same day and prayer. */
     fun restore(entries: List<Triple<LocalDate, Int, Status>>) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
+        writableDatabase.transaction {
             entries.forEach { (d, p, s) -> set(d, p, s) }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 }

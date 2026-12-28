@@ -33,7 +33,10 @@ private class Zone(val id: String, val city: String, val detail: String, val off
 private fun zones(): List<Zone> {
     val names = TimeZoneNames.getInstance(Locale.getDefault())
     val now = Instant.now()
-    return TimeZone.getAvailableIDs(TimeZone.SystemTimeZoneType.CANONICAL_LOCATION, null, null).mapNotNull { id ->
+    // Canonical IDs tied to a region; the ready-made filter for this needs API 28.
+    return TimeZone.getAvailableIDs().filter {
+        '/' in it && !it.startsWith("Etc/") && TimeZone.getCanonicalID(it) == it && TimeZone.getRegion(it) != "001"
+    }.mapNotNull { id ->
         runCatching {
             val city = names.getExemplarLocationName(id) ?: id.substringAfterLast('/').replace('_', ' ')
             val country = Locale("", TimeZone.getRegion(id)).displayCountry

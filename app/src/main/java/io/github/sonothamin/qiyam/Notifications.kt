@@ -1,10 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 package io.github.sonothamin.qiyam
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -85,10 +85,10 @@ fun NotificationSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) 
                     Segments(listOf("Off", "15", "30", "45"), values.indexOf(n.ending)) {
                         set(n.copy(ending = values[it])) }
                 }
-                if (!Reminders.exact(ctx) && Build.VERSION.SDK_INT >= 31)
+                if (!Reminders.exact(ctx))
                     Tile(Icons.Rounded.Warning, "Reminders may be late", "Allow exact alarms") {
-                        open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:${ctx.packageName}"))) }
+                        open(Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",
+                            "package:${ctx.packageName}".toUri())) }
                 Tile(Icons.Rounded.Settings, "Sound and vibration", "In system settings") { open(appSettings) }
             }
         }
