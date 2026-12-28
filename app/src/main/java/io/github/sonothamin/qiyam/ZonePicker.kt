@@ -44,7 +44,7 @@ private fun zones(): List<Zone> {
 }
 
 @Composable
-fun ZonePicker(selected: String, pick: (String) -> Unit, close: () -> Unit) {
+fun ZonePicker(selected: String, auto: Boolean, pick: (String?) -> Unit, close: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val all = remember { zones() }
     var query by remember { mutableStateOf("") }
@@ -59,10 +59,14 @@ fun ZonePicker(selected: String, pick: (String) -> Unit, close: () -> Unit) {
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent))
+        ListItem(headlineContent = { Text("Automatic") }, supportingContent = { Text("From your phone") },
+            colors = ListItemDefaults.colors(containerColor = if (auto) c.secondaryContainer else c.surfaceContainer),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).clip(MaterialTheme.shapes.large)
+                .clickable { pick(null) })
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(shown, key = { it.id }) { z ->
-                val on = z.id == selected
+                val on = !auto && z.id == selected
                 ListItem(headlineContent = { Text(z.city) }, supportingContent = { Text(z.detail) },
                     trailingContent = { Text(z.label, style = MaterialTheme.typography.titleMedium, color = c.primary) },
                     colors = ListItemDefaults.colors(containerColor = if (on) c.secondaryContainer else c.surfaceContainer),
