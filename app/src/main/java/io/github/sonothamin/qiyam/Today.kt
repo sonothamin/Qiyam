@@ -140,8 +140,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             StatusBadge(log[i])
-                            Text(p, style = MaterialTheme.typography.titleLarge)
-                            KuficName(i, 28, Modifier.weight(1f))
+                            Text(p, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(today.starts[i].clock(), style = MaterialTheme.typography.titleMedium)
                                 Text("to ${today.ends[i].clock()}", style = MaterialTheme.typography.bodySmall,

@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
@@ -35,24 +34,6 @@ private fun methodName(m: CalculationMethod) = METHODS.firstOrNull { it.first ==
 fun methodLabel(calc: Calc, city: City?) = METHODS.getOrNull(calc.method)?.second
     ?: city?.let { "Auto · " + methodName(it.method) } ?: "Automatic"
 
-/** How far below the horizon the sun is at Fajr (left) and Isha (right). */
-@Composable
-private fun Twilight(fajr: Double, isha: Double, color: Color) {
-    val c = MaterialTheme.colorScheme
-    Canvas(Modifier.size(96.dp, 56.dp)) {
-        val horizon = size.height * .35f
-        drawLine(color.copy(alpha = .5f), Offset(0f, horizon), Offset(size.width, horizon), 2.dp.toPx())
-        fun sun(x: Float, angle: Double, fill: Color) {
-            val y = horizon + (angle / 22).toFloat() * (size.height - horizon)
-            drawLine(fill.copy(alpha = .4f), Offset(x, horizon), Offset(x, y), 2.dp.toPx())
-            drawCircle(fill, 6.dp.toPx(), Offset(x, y))
-        }
-        sun(size.width * .25f, fajr, c.primary)
-        // A fixed interval after sunset has no angle; draw it at a typical depth.
-        sun(size.width * .75f, if (isha > 0) isha else 17.0, c.tertiary)
-    }
-}
-
 /** Every method as a card showing what it would make Fajr and Isha today, here. */
 @Composable
 fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
@@ -65,7 +46,6 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
                 val c = MaterialTheme.colorScheme
                 val fg = if (on) c.onPrimaryContainer else c.onSurface
                 val method = entry?.first ?: city?.method ?: CalculationMethod.MUSLIM_WORLD_LEAGUE
-                val params = remember(method) { method.parameters }
                 val today = remember(city, method) {
                     city?.let { times(it, cfg.hanafi, LocalDate.now(), cfg.calc.set(0, index)) }
                 }
@@ -82,7 +62,6 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
                     }
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Twilight(params.fajrAngle, params.ishaAngle, fg)
                         if (today != null) listOf("Fajr" to today.prayers[0], "Isha" to today.prayers[4])
                             .forEach { (label, time) ->
                                 Column {
@@ -97,43 +76,14 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
     }
 }
 
-/** Asr starts when a shadow grows by one or two times the object's height; draw it. */
-@Composable
-private fun AsrCard(label: String, length: Int, time: String?, selected: Boolean, modifier: Modifier,
-                    pick: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    val fg = if (selected) c.onPrimaryContainer else c.onSurfaceVariant
-    Column(modifier.fillMaxHeight().clip(MaterialTheme.shapes.extraLarge)
-        .background(if (selected) c.primaryContainer else c.surfaceContainer)
-        .selectable(selected, onClick = pick).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(80.dp)) {
-            val h = minOf(32.dp.toPx(), size.width / 3.2f)
-            val ground = size.height - 8.dp.toPx()
-            val x = (size.width - h * 2) / 2
-            val top = Offset(x, ground - h)
-            val tip = Offset(x + h * length, ground)
-            val sun = Offset(x - (tip.x - x) * .6f, ground - h * 1.6f)
-            drawLine(fg.copy(alpha = .3f), Offset(0f, ground), Offset(size.width, ground), 1.dp.toPx())
-            drawLine(fg.copy(alpha = .5f), sun, tip, 1.dp.toPx())
-            drawLine(fg, Offset(x, ground), top, 5.dp.toPx())
-            drawLine(c.primary, Offset(x, ground), tip, 5.dp.toPx())
-            drawCircle(c.tertiary, 7.dp.toPx(), sun)
-        }
-        if (time != null) Text(time, style = MaterialTheme.typography.headlineMedium, color = fg)
-        Text("×$length shadow", color = fg)
-        Text(label, textAlign = TextAlign.Center, color = fg, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-/** The two schools of Asr side by side, each with today's time. */
+/** The two schools of Asr, each with today's time. */
 @Composable
 fun AsrChooser(cfg: Config, pick: (Boolean) -> Unit) {
     val city = cfg.here
-    fun asr(hanafi: Boolean) = city?.let { times(it, hanafi, LocalDate.now(), cfg.calc).prayers[2].clock() }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AsrCard("Shafi‘i, Maliki, Hanbali", 1, asr(false), !cfg.hanafi, Modifier.weight(1f)) { pick(false) }
-        AsrCard("Hanafi", 2, asr(true), cfg.hanafi, Modifier.weight(1f)) { pick(true) }
+    fun asr(hanafi: Boolean) = city?.let { times(it, hanafi, LocalDate.now(), cfg.calc).prayers[2].clock() }.orEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Choice("Earlier · ${asr(false)}", "Shafi‘i, Maliki, Hanbali", !cfg.hanafi) { pick(false) }
+        Choice("Later · ${asr(true)}", "Hanafi", cfg.hanafi) { pick(true) }
     }
 }
 

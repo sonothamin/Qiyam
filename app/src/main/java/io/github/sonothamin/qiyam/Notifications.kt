@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 package io.github.sonothamin.qiyam
 
 import android.Manifest
@@ -12,14 +12,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
@@ -40,23 +38,16 @@ fun rememberNotifyPermission(granted: () -> Unit, denied: () -> Unit): () -> Uni
     }
 }
 
-/** One star per prayer; lit ones ring. */
+/** A chip per prayer; the selected ones ring. */
 @Composable
-fun PrayerBells(notify: Notify, change: (Notify) -> Unit) {
-    val c = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+fun PrayerChips(notify: Notify, change: (Notify) -> Unit) =
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PRAYERS.forEachIndexed { i, name ->
             val on = notify.has(i)
-            Column(Modifier.clip(MaterialTheme.shapes.large)
-                .toggleable(on) { change(notify.toggle(i)) }.padding(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Mark(Icons.Rounded.Notifications, 52.dp, if (on) c.primary else c.surfaceContainerHighest,
-                    if (on) c.onPrimary else c.outline)
-                Text(name, style = MaterialTheme.typography.labelMedium)
-            }
+            FilterChip(on, { change(notify.toggle(i)) }, { Text(name) },
+                leadingIcon = if (on) ({ Icon(Icons.Rounded.Check, null) }) else null)
         }
     }
-}
 
 @Composable
 fun NotificationSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
@@ -83,7 +74,7 @@ fun NotificationSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) 
             if (blocked) Tile(Icons.Rounded.Warning, "Notifications are blocked", "Tap to allow them") {
                 open(appSettings) }
             if (n.on) {
-                Block("Which prayers") { PrayerBells(n, ::set) }
+                Block("Which prayers") { PrayerChips(n, ::set) }
                 Block("Heads-up before start (min)") {
                     val values = listOf(0, 5, 10, 15, 30)
                     Segments(listOf("Off", "5", "10", "15", "30"), values.indexOf(n.early)) {

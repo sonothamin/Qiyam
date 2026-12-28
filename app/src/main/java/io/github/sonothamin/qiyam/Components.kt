@@ -13,15 +13,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.selection.selectable
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.*
@@ -62,38 +61,22 @@ fun NoEntry(size: Dp, color: Color = caution().second) = Canvas(Modifier.size(si
     drawLine(color, center - Offset(d, d), center + Offset(d, d), w)
 }
 
-/**
- * The day as a ring, midnight at the bottom and noon at the top.
- * [spans] are start and end as fractions of the day.
- */
+/** A full-width answer to a question; the chosen one is filled and ticked. */
 @Composable
-fun DayDial(spans: List<Pair<Float, Float>>, now: Float?, modifier: Modifier = Modifier,
-            content: @Composable () -> Unit = {}) {
+fun Choice(title: String, line: String, selected: Boolean, pick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val colors = listOf(c.primary, c.tertiary, c.secondary, c.primary, c.tertiary)
-    Box(modifier.aspectRatio(1f), Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = 18.dp.toPx()
-            val box = Size(size.width - 2 * w, size.height - 2 * w)
-            val corner = Offset(w, w)
-            drawArc(c.surfaceContainerHighest, 0f, 360f, false, corner, box, style = Stroke(w))
-            spans.forEachIndexed { i, (from, to) ->
-                val sweep = ((to - from + 1f) % 1f) * 360f
-                drawArc(colors[i % colors.size], from * 360f + 90f, (sweep - 9f).coerceAtLeast(1f), false,
-                    corner, box, style = Stroke(w, cap = StrokeCap.Round))
-            }
-            if (now != null) {
-                val a = (now * 360f + 90f) * PI.toFloat() / 180f
-                val at = center + Offset(cos(a), sin(a)) * (box.width / 2)
-                drawCircle(c.surface, w, at)
-                drawCircle(c.onSurface, w * .6f, at)
-            }
+    val fg = if (selected) c.onPrimaryContainer else c.onSurface
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+        .background(if (selected) c.primaryContainer else c.surfaceContainer)
+        .selectable(selected, onClick = pick).padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = fg, style = MaterialTheme.typography.titleLarge)
+            Text(line, color = fg, style = MaterialTheme.typography.bodyMedium)
         }
-        content()
+        if (selected) Icon(Icons.Rounded.Check, null, tint = fg)
     }
 }
-
-fun ZonedDateTime.ofDay() = toLocalTime().toSecondOfDay() / 86400f
 
 @Composable
 fun Stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit, step: Int = 1) =
