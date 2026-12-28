@@ -49,7 +49,7 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
                 Text(left(now, to) + if (forbidden != null || current != null) " left" else "",
                     style = MaterialTheme.typography.displayMedium, color = fg)
             }
-            if (forbidden != null) NoEntry(56.dp)
+            if (forbidden != null) NoEntry(56.dp) else KuficName(shown.prayer, 48)
         }
         Canvas(Modifier.fillMaxWidth().height(20.dp)) {
             val r = size.height / 2
@@ -140,7 +140,8 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             StatusBadge(log[i])
-                            Text(p, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            Text(p, style = MaterialTheme.typography.titleLarge)
+                            KuficName(i, 28, Modifier.weight(1f))
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(today.starts[i].clock(), style = MaterialTheme.typography.titleMedium)
                                 Text("to ${today.ends[i].clock()}", style = MaterialTheme.typography.bodySmall,

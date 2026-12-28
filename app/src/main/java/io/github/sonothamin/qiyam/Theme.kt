@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.*
@@ -23,6 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
 
 val Kufi = FontFamily(Font(R.font.reem_kufi))
+private val ArabicKufi = FontFamily(Font(R.font.noto_kufi_arabic_bold, FontWeight.Bold))
+private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+
+/** The prayer's name in Kufic, faint enough to read as part of the surface. */
+@Composable
+fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier) =
+    // Decoration: the name is already there in text, so screen readers skip it.
+    Text(ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
+        fontSize = size.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f),
+        textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 
 @Composable
 fun QiyamTheme(dark: Boolean, dynamic: Boolean, content: @Composable () -> Unit) {

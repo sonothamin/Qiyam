@@ -54,7 +54,7 @@ fun About(back: () -> Unit) {
                     "City search uses the phone's geocoder and the map loads OpenStreetMap tiles.")
             }
             Block("Built with") {
-                Text("Adhan (MIT) · Leaflet (BSD-2) · OpenStreetMap · Reem Kufi (OFL)")
+                Text("Adhan (MIT) · Leaflet (BSD-2) · OpenStreetMap · Reem Kufi (OFL) · Noto Kufi Arabic (OFL)")
             }
         }
     }

@@ -1,7 +1,7 @@
 # Qiyam
 A FOSS, offline prayer tracker for Android. GPL-3.0.
 
-**Now:** onboarding, today view with forbidden times, offline prayer times, logging, calendar and stats, reminders, import and export. Font: Reem Kufi (OFL).
+**Now:** onboarding, today view with forbidden times, offline prayer times, logging, calendar and stats, reminders, import and export. Fonts: Reem Kufi and Noto Kufi Arabic (OFL).
 
 **Next:** Ramadan.
 
