@@ -31,9 +31,9 @@ object Lang {
         ctx.assets.list("lang").orEmpty().filter { it.endsWith(".json") }.sorted()
             .map { it.removeSuffix(".json") }.map { Option(it, read(ctx, it).getString("@name")) }
 
-    /** Applies the saved language, or the phone's if there is a file for it. */
+    /** Applies the saved language; English until one is chosen. */
     fun load(ctx: Context) {
-        val wanted = ctx.prefs().getString("lang", null) ?: ctx.resources.configuration.locales[0].language
+        val wanted = ctx.prefs().getString("lang", null) ?: "en"
         val code = if (ctx.assets.list("lang").orEmpty().contains("$wanted.json")) wanted else "en"
         if (code != table.code) table = if (code == "en") Table("en", false, emptyMap()) else {
             val json = read(ctx, code)

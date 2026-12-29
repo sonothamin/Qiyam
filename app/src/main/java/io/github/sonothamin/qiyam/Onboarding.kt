@@ -1,6 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.rounded.Check
@@ -40,18 +44,17 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.sp
 import java.time.*
 
-private const val LANGUAGE = 0
-private const val WELCOME = 1
-private const val NAME = 2
-private const val PLACE = 3
-private const val ASR = 4
-private const val REMIND = 5
-private const val DONE = 6
+private const val WELCOME = 0
+private const val NAME = 1
+private const val PLACE = 2
+private const val ASR = 3
+private const val REMIND = 4
+private const val DONE = 5
 
 /** Setup as a short conversation: one question at a time, each answer carried into the next. */
 @Composable
 fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
-    var step by rememberSaveable { mutableIntStateOf(LANGUAGE) }
+    var step by rememberSaveable { mutableIntStateOf(WELCOME) }
     var name by rememberSaveable { mutableStateOf(cfg.name.orEmpty()) }
     var draft by remember { mutableStateOf(cfg) }
     var search by remember { mutableStateOf(false) }
@@ -79,13 +82,14 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
     }
     // The chosen place is not kept if Android recreates the screen.
     if (step > PLACE && draft.place == null) step = PLACE
-    BackHandler(step > LANGUAGE) { step-- }
+    BackHandler(step > WELCOME) { step-- }
 
     Column(Modifier.fillMaxSize().arch(glitter = true).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            if (step > LANGUAGE) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
+            if (step > WELCOME) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
             Spacer(Modifier.weight(1f))
+            if (step == WELCOME) LanguageButton()
             if (step in NAME..REMIND) Dots(step - NAME, REMIND - NAME + 1)
         }
         AnimatedContent(step, Modifier.weight(1f).widthIn(max = 480.dp).fillMaxWidth(),
@@ -95,7 +99,6 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp,
                 vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
                 when (page) {
-                    LANGUAGE -> LanguageChooser()
                     WELCOME -> {
                         // Three clear steps down: the name, what it does, then the footnote.
                         Text(tr("Meet Qiyam."), style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
@@ -253,6 +256,22 @@ internal fun LanguageChooser() {
                 Text(o.name, Modifier.weight(1f), color = if (on) c.onPrimary else c.onSurface,
                     style = MaterialTheme.typography.titleLarge)
                 if (on) Icon(Icons.Rounded.Check, null, tint = c.onPrimary)
+            }
+        }
+    }
+}
+
+/** A globe in the corner, for anyone who would rather not start in English. */
+@Composable
+private fun LanguageButton() {
+    val ctx = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) { Icon(ImageVector.vectorResource(R.drawable.ic_language), tr("Language")) }
+        DropdownMenu(open, { open = false }) {
+            Lang.options(ctx).forEach { o ->
+                DropdownMenuItem(text = { Text(o.name) }, onClick = { open = false; Lang.use(ctx, o.code) },
+                    trailingIcon = if (o.code == Lang.code) ({ Icon(Icons.Rounded.Check, null) }) else null)
             }
         }
     }
