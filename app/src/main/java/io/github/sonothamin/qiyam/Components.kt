@@ -1,8 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
@@ -54,8 +52,8 @@ fun Page(title: String, back: () -> Unit) = TopAppBar(title = { Text(title) }, n
 /** An icon set on a round backing. */
 @Composable
 fun Mark(icon: ImageVector, size: Dp = 40.dp, color: Color = MaterialTheme.colorScheme.primaryContainer,
-         tint: Color = MaterialTheme.colorScheme.onPrimaryContainer, shape: Shape = CircleShape) =
-    Box(Modifier.size(size).background(color, shape), Alignment.Center) {
+         tint: Color = MaterialTheme.colorScheme.onPrimaryContainer) =
+    Box(Modifier.size(size).background(color, CircleShape), Alignment.Center) {
         Icon(icon, null, Modifier.size(size * .5f), tint = tint)
     }
 
@@ -129,11 +127,11 @@ fun Block(title: String? = null, content: @Composable ColumnScope.() -> Unit) = 
 
 /** A large tappable row: icon, title, current value. */
 @Composable
-fun Tile(icon: ImageVector, title: String, value: String, grouped: Boolean = false, click: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(if (grouped) RectangleShape else MaterialTheme.shapes.extraLarge)
+fun Tile(icon: ImageVector, title: String, value: String, click: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
         .background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click).padding(16.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-    Mark(icon, 48.dp, shape = Khatam)
+    Mark(icon, 48.dp)
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

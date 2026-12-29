@@ -1,9 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -53,15 +50,6 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
             KuficName(shown.prayer, 28, date = shown.date, color = accent)
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            // An arch that drains as the waqt runs out.
-            if (current != null || forbidden != null) {
-                val remaining = (Duration.between(now, to).seconds.toFloat() /
-                    Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
-                Box(Modifier.padding(end = 16.dp).size(52.dp, 72.dp).clip(Mihrab).background(c.outlineVariant),
-                    Alignment.BottomCenter) {
-                    Box(Modifier.fillMaxWidth().fillMaxHeight(remaining).background(accent))
-                }
-            }
             Column(Modifier.weight(1f)) {
                 Text(left(now, to), style = MaterialTheme.typography.displayMedium, color = c.onSurface)
                 Text("${from.clock()} – ${to.clock()}", style = MaterialTheme.typography.bodyMedium,
@@ -72,6 +60,14 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
                 Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (status == Status.NONE) tr("Log") else tr(status.label))
+            }
+        }
+        // The time remaining in what is on now; it drains as the waqt runs out.
+        if (current != null || forbidden != null) {
+            val remaining = (Duration.between(now, to).seconds.toFloat() /
+                Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.outlineVariant)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(remaining).clip(CircleShape).background(accent))
             }
         }
     }
@@ -170,29 +166,16 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                 }
             }
             Spacer(Modifier.height(16.dp))
-            // The day's other marks, set along one pointed arch in time order.
-            val line = c.outlineVariant
-            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainer)
-                .drawBehind {
-                    val l = size.width / 8; val r = size.width - l; val mid = size.width / 2
-                    val low = 46.dp.toPx(); val top = 12.dp.toPx()
-                    drawPath(Path().apply {
-                        moveTo(l, low)
-                        cubicTo(l, 20.dp.toPx(), size.width * .36f, 28.dp.toPx(), mid, top)
-                        cubicTo(size.width * .64f, 28.dp.toPx(), r, 20.dp.toPx(), r, low)
-                    }, line, style = Stroke(2.dp.toPx()))
-                }.padding(vertical = 12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
                     Triple(tr("Imsak"), today.starts[0].minusMinutes(calc.imsak.toLong()), Sky.IMSAK),
                     Triple(tr("Suhoor"), today.starts[0].minusMinutes(calc.suhoor.toLong()), Sky.SUHOOR),
                     Triple(tr("Sunrise"), today.sunrise, Sky.FAJR),
                     Triple(tr("Midnight"), today.midnight, Sky.ISHA),
-                ).sortedBy { it.second.toInstant() }.forEachIndexed { i, (label, time, sky) ->
-                    Column(Modifier.weight(1f).padding(top = if (i == 1 || i == 2) 0.dp else 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.background(c.surfaceContainer, CircleShape).padding(4.dp)) {
-                            SkyGlyph(sky, c.primary, Modifier.size(28.dp))
-                        }
+                ).forEach { (label, time, sky) ->
+                    Column(Modifier.weight(1f).background(c.surfaceContainer, MaterialTheme.shapes.large)
+                        .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        SkyGlyph(sky, c.primary, Modifier.size(28.dp))
                         Text(time.clock(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         Text(label, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                     }

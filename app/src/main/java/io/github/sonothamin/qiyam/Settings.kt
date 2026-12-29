@@ -43,11 +43,9 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }
             SupportRow()
-            Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty(), grouped = true) { page = "location" }
-                Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place), grouped = true) { page = "calc" }
-                Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off"), grouped = true) { page = "notify" }
-            }
+            Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty()) { page = "location" }
+            Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place)) { page = "calc" }
+            Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off")) { page = "notify" }
             BackupGroup(cfg, save, db, imported)
             Block(tr("Friday noon prayer")) {
                 Segments(listOf(tr("Jumu’ah"), tr("Dhuhr")), if (cfg.jumuah) 0 else 1) {
