@@ -8,13 +8,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
-import java.time.Duration
-import java.time.ZonedDateTime
 import kotlin.math.*
 
 /** A pointed arch, the outline of a mihrab. */
@@ -65,52 +60,5 @@ fun SkyGlyph(sky: Sky, tint: Color, modifier: Modifier) = Canvas(modifier) {
             line(.25f, .14f, .75f, .14f); line(.25f, .86f, .75f, .86f)
             line(.3f, .14f, .7f, .86f); line(.7f, .14f, .3f, .86f)
         }
-    }
-}
-
-/**
- * The day as a mihrab: Fajr at the left foot, Isha at the right, each a star on the arch.
- * The lit part is the day gone by, the broad part the window now running, amber the forbidden times.
- */
-@Composable
-fun DayArch(day: Day, log: List<Status>, now: ZonedDateTime, from: ZonedDateTime, to: ZonedDateTime,
-            accent: Color, track: Color, caution: Color, statusColors: (Status) -> Color,
-            paper: Color, modifier: Modifier) = Canvas(modifier) {
-    val w = size.width
-    val h = size.height
-    val p = 16.dp.toPx()
-    val arch = Path().apply {
-        moveTo(p, h - p)
-        lineTo(p, h * .52f)
-        cubicTo(p, h * .25f, w * .3f, h * .17f, w / 2, p)
-        cubicTo(w * .7f, h * .17f, w - p, h * .25f, w - p, h * .52f)
-        lineTo(w - p, h - p)
-    }
-    val measure = PathMeasure().apply { setPath(arch, false) }
-    val length = measure.length
-    val first = day.starts[0]
-    val span = Duration.between(first, day.starts[4]).seconds.coerceAtLeast(1).toFloat()
-    fun along(t: ZonedDateTime) = (Duration.between(first, t).seconds / span).coerceIn(0f, 1f) * length
-    fun stretch(a: ZonedDateTime, b: ZonedDateTime, color: Color, width: Float) {
-        val part = Path()
-        measure.getSegment(along(a), along(b), part, true)
-        if (along(b) > along(a)) drawPath(part, color, style = Stroke(width, cap = StrokeCap.Round))
-    }
-    drawPath(arch, track, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
-    stretch(from, to, accent.copy(alpha = .28f), 18.dp.toPx())
-    stretch(first, now, accent, 5.dp.toPx())
-    day.forbidden.forEach { stretch(it.from, it.to, caution, 10.dp.toPx()) }
-    day.starts.forEachIndexed { i, start ->
-        val at = measure.getPosition(along(start))
-        val star = Path().apply { khatam(at, 11.dp.toPx()) }
-        drawPath(star, paper)
-        if (log[i] == Status.NONE) drawPath(star, if (start.isAfter(now)) track else accent, style = Stroke(2.dp.toPx()))
-        else drawPath(star, statusColors(log[i]))
-    }
-    // The sun, only while it is between Fajr and Isha.
-    if (now.isAfter(first) && now.isBefore(day.starts[4])) {
-        val sun = measure.getPosition(along(now))
-        drawCircle(accent, 9.dp.toPx(), sun)
-        drawCircle(paper, 4.dp.toPx(), sun)
     }
 }
