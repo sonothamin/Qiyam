@@ -1,6 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import android.content.Intent
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
@@ -38,9 +42,12 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }
-            Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty()) { page = "location" }
-            Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place)) { page = "calc" }
-            Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off")) { page = "notify" }
+            SupportRow()
+            Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty(), grouped = true) { page = "location" }
+                Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place), grouped = true) { page = "calc" }
+                Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off"), grouped = true) { page = "notify" }
+            }
             BackupGroup(cfg, save, db, imported)
             Block(tr("Friday noon prayer")) {
                 Segments(listOf(tr("Jumu’ah"), tr("Dhuhr")), if (cfg.jumuah) 0 else 1) {
@@ -99,4 +106,31 @@ private fun NameRow(name: String, change: (String) -> Unit) {
             confirmButton = { TextButton({ done() }) { Text(tr("Save")) } },
             dismissButton = { TextButton({ editing = false }) { Text(tr("Cancel")) } })
     }
+}
+
+private const val REPO = "https://github.com/sonothamin/Qiyam"
+
+/** Quiet ways to back the app, side by side. */
+@Composable
+private fun SupportRow() {
+    val ctx = LocalContext.current
+    val web = LocalUriHandler.current
+    fun open(url: String) { runCatching { web.openUri(url) } }
+    Row(Modifier.fillMaxWidth().clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Support(ImageVector.vectorResource(R.drawable.ic_coffee), tr("Coffee")) { open("https://www.supportkori.com/sonoth") }
+        Support(Icons.Rounded.Star, tr("Review")) { open("$REPO/issues/new") }
+        Support(Icons.Rounded.Share, tr("Share")) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$REPO/releases")
+            runCatching { ctx.startActivity(Intent.createChooser(send, null)) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Support(icon: ImageVector, label: String, click: () -> Unit) = Row(
+    Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainerLow).clickable(onClick = click)
+        .padding(vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.tertiary)
+    Spacer(Modifier.width(6.dp))
+    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
 }

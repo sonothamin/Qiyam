@@ -6,7 +6,7 @@
 
 **A free and open source prayer tracker for Android.**
 
-[Download the beta](https://github.com/sonothamin/Qiyam/releases) · [License](LICENSE)
+[Download the beta](https://github.com/sonothamin/Qiyam/releases) · [License](LICENSE) · [Buy me a coffee](https://www.supportkori.com/sonoth)
 
 </div>
 
