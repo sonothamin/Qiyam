@@ -1,6 +1,15 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import android.content.Intent
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -75,7 +84,19 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
 @Composable
 private fun NameRow(name: String, change: (String) -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(name)) }
+    val focus = remember { FocusRequester() }
     val c = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.headlineMedium.copy(color = c.onSurface)
+    fun edit() {
+        draft = TextFieldValue(name, TextRange(name.length))
+        editing = true
+    }
+    fun done() {
+        change(draft.text.trim())
+        editing = false
+    }
+    BackHandler(editing) { editing = false }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.size(64.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
@@ -83,26 +104,18 @@ private fun NameRow(name: String, change: (String) -> Unit) {
             else Text(firstName(name).take(1).uppercase(), style = MaterialTheme.typography.headlineMedium,
                 color = c.onPrimaryContainer)
         }
-        Text(name.ifEmpty { tr("Add your name") }, Modifier.weight(1f),
-            style = MaterialTheme.typography.headlineMedium)
-        FilledTonalIconButton({ editing = true }) { Icon(Icons.Rounded.Edit, tr("Edit name")) }
-    }
-    if (editing) {
-        var draft by rememberSaveable { mutableStateOf(name) }
-        fun done() {
-            change(draft.trim())
-            editing = false
+        if (editing) {
+            BasicTextField(draft, { if (it.text.length <= 30) draft = it },
+                Modifier.weight(1f).focusRequester(focus)
+                    .drawBehind { drawLine(c.primary, Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx()) },
+                textStyle = style, singleLine = true, cursorBrush = SolidColor(c.primary),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { done() }))
+            LaunchedEffect(Unit) { focus.requestFocus() }
+        } else Text(name.ifEmpty { tr("Add your name") }, Modifier.weight(1f).clickable { edit() }, style = style)
+        FilledTonalIconButton({ if (editing) done() else edit() }) {
+            if (editing) Icon(Icons.Rounded.Check, tr("Save")) else Icon(Icons.Rounded.Edit, tr("Edit name"))
         }
-        AlertDialog(onDismissRequest = { editing = false },
-            title = { Text(tr("Your name")) },
-            text = {
-                OutlinedTextField(draft, { draft = it.take(30) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { done() }))
-            },
-            confirmButton = { TextButton({ done() }) { Text(tr("Save")) } },
-            dismissButton = { TextButton({ editing = false }) { Text(tr("Cancel")) } })
     }
 }
 
