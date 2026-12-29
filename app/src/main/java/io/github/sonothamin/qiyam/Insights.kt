@@ -62,10 +62,10 @@ fun Insights(r: Record) {
     val c = MaterialTheme.colorScheme
     val start = r.today.withDayOfMonth(1)
     val month = r.days(start)
-    Streak(r.streak, r.best)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Niche(r.count(month) { it.done() }, Status.PRAYED, "prayed", Modifier.weight(1f))
-        Niche(r.count(month) { it == Status.MISSED }, Status.MISSED, "missed", Modifier.weight(1f))
+    Stat("${r.streak}", "day streak · best ${r.best}", Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Stat("${r.count(month) { it.done() }}", "prayed this month", Modifier.weight(1f))
+        Stat("${r.count(month) { it == Status.MISSED }}", "missed this month", Modifier.weight(1f))
     }
 
     // One tile per prayer per day: each was either prayed or not.
@@ -124,28 +124,6 @@ fun Insights(r: Record) {
         }
     }
 }
-
-/** The streak inside an eight-point star. */
-@Composable
-private fun Streak(streak: Int, best: Int) = Column(Modifier.fillMaxWidth(),
-    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    val c = MaterialTheme.colorScheme
-    Box(Modifier.size(176.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
-        Text("$streak", style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
-            color = c.onPrimaryContainer)
-    }
-    Text("day streak · best $best", style = MaterialTheme.typography.titleMedium)
-}
-
-/** This month's count in an arched niche. */
-@Composable
-private fun Niche(count: Int, status: Status, label: String, modifier: Modifier) =
-    Column(modifier.background(MaterialTheme.colorScheme.surfaceContainer, Mihrab).padding(top = 32.dp, bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        StatusBadge(status, 40)
-        Text("$count", style = MaterialTheme.typography.headlineMedium)
-        Text("$label this month", style = MaterialTheme.typography.labelMedium)
-    }
 
 /** The prayer marked [status] most often; every one of them when they tie. Nothing if there are none. */
 @Composable
