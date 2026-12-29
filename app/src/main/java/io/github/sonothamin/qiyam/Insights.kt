@@ -95,15 +95,8 @@ fun Insights(r: Record) {
         }
     } else {
         val recent = r.days(r.today.minusDays(29))
-        (0..4).associateWith { i -> recent.count { r.at(it, i) == Status.MISSED }.toFloat() }.worst()?.let { i ->
-            val n = recent.count { r.at(it, i) == Status.MISSED }
-            Block("Most missed, last 30 days") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${PRAYERS[i]} · $n", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                    KuficName(i, 40)
-                }
-            }
-        }
+        Top(r, recent, Status.MISSED, "Most missed, last 30 days")
+        Top(r, recent, Status.QADHA, "Most qadha, last 30 days")
         Stat("${recent.count { r.full(it) }}", "full days in the last 30", Modifier.fillMaxWidth())
     }
 
@@ -128,6 +121,22 @@ fun Insights(r: Record) {
             val change = missed(start) - missed(before)
             Stat(if (change == 0) "Same" else "${kotlin.math.abs(change)} ${if (change < 0) "fewer" else "more"}",
                 "missed than this point last month", Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The prayer marked [status] most often; every one of them when they tie. Nothing if there are none. */
+@Composable
+private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String) {
+    val counts = (0..4).map { i -> days.count { r.at(it, i) == status } }
+    val top = counts.max()
+    if (top == 0) return
+    val tied = (0..4).filter { counts[it] == top }
+    Block(title) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val names = if (tied.size == 5) "All five" else tied.joinToString { PRAYERS[it] }
+            Text("$names · $top", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            tied.singleOrNull()?.let { KuficName(it, 40) }
         }
     }
 }
