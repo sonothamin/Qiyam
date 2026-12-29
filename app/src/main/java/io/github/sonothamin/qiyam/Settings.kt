@@ -53,7 +53,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         "about" -> return About(back)
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Settings")) }, actions = {
+        TopAppBar(title = { Text(tr("Settings")) }, colors = clearBar(), actions = {
             // Kufic lettering as ornament; right-to-left languages already title the page in this script.
             if (!Lang.rtl) Text("الإعدادات", Modifier.padding(end = 16.dp).clearAndSetSemantics {},
                 fontFamily = ArabicKufi, fontWeight = FontWeight.Bold, fontSize = 28.sp,

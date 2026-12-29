@@ -40,7 +40,7 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
     BackHandler { if (open == "Map") open = null else back() }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(if (open == "Map") tr("Map") else tr("Location")) }, navigationIcon = {
+        TopAppBar(colors = clearBar(), title = { Text(if (open == "Map") tr("Map") else tr("Location")) }, navigationIcon = {
             IconButton({ if (open == "Map") open = null else back() }) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) } })
         if (open == "Map") {

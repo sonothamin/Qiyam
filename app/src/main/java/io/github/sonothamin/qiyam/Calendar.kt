@@ -65,7 +65,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     if (makeUp) return MakeUp(owed, db, set) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Calendar")) })
+        TopAppBar(title = { Text(tr("Calendar")) }, colors = clearBar())
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Segments(listOf(tr("Month"), tr("Insights")), view) { view = it }

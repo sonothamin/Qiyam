@@ -123,7 +123,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
     val status = remember(current?.date, current?.prayer, version) { current?.let { db.day(it.date)[it.prayer] } }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Column {
+        TopAppBar(colors = clearBar(), title = { Column {
             Text(if (name.isEmpty()) tr("Salam!") else tr("Salam {0}!", firstName(name)), style = MaterialTheme.typography.titleLarge)
             Text(DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " " + tr("AH") + " · " + city.name,
                 style = MaterialTheme.typography.bodyMedium)

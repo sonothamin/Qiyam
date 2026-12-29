@@ -89,7 +89,7 @@ fun Qibla(place: City) {
     val text = rememberTextMeasurer()
     val letter = MaterialTheme.typography.titleMedium.copy(color = c.onSurface)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TopAppBar(title = { Text(tr("Qibla")) })
+        TopAppBar(title = { Text(tr("Qibla")) }, colors = clearBar())
         Spacer(Modifier.weight(1f))
         Canvas(Modifier.padding(32.dp).widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f)) {
             val r = size.minDimension / 2

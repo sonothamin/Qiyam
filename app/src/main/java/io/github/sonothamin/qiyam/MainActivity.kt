@@ -99,9 +99,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }) { pad ->
-                    Box(Modifier.fillMaxSize().padding(pad)) {
-                        val name = cfg.name
-                        val place = cfg.place
+                    val name = cfg.name
+                    val place = cfg.place
+                    // Onboarding has its own arch, so the lettering starts after it.
+                    val ground = if (name == null || place == null) Modifier else Modifier.calligraphy()
+                    Box(Modifier.fillMaxSize().padding(pad).then(ground)) {
                         if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
                             0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit)
