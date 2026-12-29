@@ -136,7 +136,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                     REMIND -> {
                         Say("Shall I remind you?")
                         Aside("I’ll send a note when each of these begins. You can log it right from there.")
-                        PrayerChips(draft.notify) { draft = draft.copy(notify = it) }
+                        PrayerChips(draft.notify, cascade = true) { draft = draft.copy(notify = it) }
                     }
                     else -> AllSet(draft, name.trim())
                 }
