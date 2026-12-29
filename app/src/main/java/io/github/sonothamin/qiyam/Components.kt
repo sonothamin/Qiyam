@@ -15,11 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.paint
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -52,14 +47,9 @@ fun FullScreen(title: String, close: () -> Unit, underBar: Boolean = false,
         }
     }
 
-/** A top bar that lets the calligraphy behind the screen show through. */
+/** A top bar that lets the lattice behind the screen show through. */
 @Composable
 fun clearBar() = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-
-/** The faint lettering behind the app's screens, inked in the theme's own colour. */
-@Composable
-fun Modifier.calligraphy() = clipToBounds().paint(painterResource(R.drawable.calligraphy), sizeToIntrinsics = false,
-    contentScale = ContentScale.Crop, alpha = .06f, colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary))
 
 @Composable
 fun Page(title: String, back: () -> Unit) = TopAppBar(title = { Text(title) }, colors = clearBar(), navigationIcon = {

@@ -101,8 +101,8 @@ class MainActivity : ComponentActivity() {
                 }) { pad ->
                     val name = cfg.name
                     val place = cfg.place
-                    // Onboarding has its own arch, so the lettering starts after it.
-                    val ground = if (name == null || place == null) Modifier else Modifier.calligraphy()
+                    // Onboarding has its own arch, so the lattice starts after it.
+                    val ground = if (name == null || place == null) Modifier else Modifier.lattice()
                     Box(Modifier.fillMaxSize().padding(pad).then(ground)) {
                         if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
