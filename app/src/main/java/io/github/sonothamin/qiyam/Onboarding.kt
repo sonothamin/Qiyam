@@ -1,6 +1,11 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Settings
@@ -35,17 +40,18 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.sp
 import java.time.*
 
-private const val WELCOME = 0
-private const val NAME = 1
-private const val PLACE = 2
-private const val ASR = 3
-private const val REMIND = 4
-private const val DONE = 5
+private const val LANGUAGE = 0
+private const val WELCOME = 1
+private const val NAME = 2
+private const val PLACE = 3
+private const val ASR = 4
+private const val REMIND = 5
+private const val DONE = 6
 
 /** Setup as a short conversation: one question at a time, each answer carried into the next. */
 @Composable
 fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
-    var step by rememberSaveable { mutableIntStateOf(WELCOME) }
+    var step by rememberSaveable { mutableIntStateOf(LANGUAGE) }
     var name by rememberSaveable { mutableStateOf(cfg.name.orEmpty()) }
     var draft by remember { mutableStateOf(cfg) }
     var search by remember { mutableStateOf(false) }
@@ -73,12 +79,12 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
     }
     // The chosen place is not kept if Android recreates the screen.
     if (step > PLACE && draft.place == null) step = PLACE
-    BackHandler(step > WELCOME) { step-- }
+    BackHandler(step > LANGUAGE) { step-- }
 
     Column(Modifier.fillMaxSize().arch(glitter = true).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            if (step > WELCOME) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            if (step > LANGUAGE) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) }
             Spacer(Modifier.weight(1f))
             if (step in NAME..REMIND) Dots(step - NAME, REMIND - NAME + 1)
         }
@@ -89,53 +95,54 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp,
                 vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
                 when (page) {
+                    LANGUAGE -> LanguageChooser()
                     WELCOME -> {
                         // Three clear steps down: the name, what it does, then the footnote.
-                        Text("Meet Qiyam.", style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
+                        Text(tr("Meet Qiyam."), style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
                             color = MaterialTheme.colorScheme.primary)
-                        Text("Qiyam reminds you when it’s time to pray and helps you keep track of your prayers.",
+                        Text(tr("Qiyam reminds you when it’s time to pray and helps you keep track of your prayers."),
                             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp))
-                        Text("It’s FOSS!", Modifier.clip(CircleShape)
+                        Text(tr("It’s FOSS!"), Modifier.clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
                     NAME -> {
-                        Say("What’s your name?")
+                        Say(tr("What’s your name?"))
                         NameField(name, { name = it.take(30) }, ::next)
                     }
                     PLACE -> {
-                        if (name.isNotBlank()) Text("Ahlan, ${firstName(name)}!",
+                        if (name.isNotBlank()) Text(tr("Ahlan, {0}!", firstName(name)),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary)
-                        Say("Where do you pray?")
-                        Aside("Prayer times follow the sun, so they change from place to place.")
+                        Say(tr("Where do you pray?"))
+                        Aside(tr("Prayer times follow the sun, so they change from place to place."))
                         // Once there is an answer it stands alone; tapping it opens search, which also locates.
                         val place = draft.place
-                        if (place != null) Choice(place.name, "Got it. Tap to change.", true) { search = true }
+                        if (place != null) Choice(place.name, tr("Got it. Tap to change."), true) { search = true }
                         else {
-                            Choice("Where I am now",
-                                if (locator.busy) "Finding you…" else "Asks for location access", false) {
+                            Choice(tr("Where I am now"),
+                                if (locator.busy) tr("Finding you…") else tr("Asks for location access"), false) {
                                 if (!locator.busy) locator.go()
                             }
-                            Choice("Somewhere I’ll type", "Search by city, no permission needed", false) {
+                            Choice(tr("Somewhere I’ll type"), tr("Search by city, no permission needed"), false) {
                                 search = true }
                         }
                         if (locator.busy) LoadingIndicator()
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
                     ASR -> {
-                        Say("When is Asr?")
+                        Say(tr("When is Asr?"))
                         AsrChooser(draft) { draft = draft.copy(hanafi = it) }
                         // The method in one chip; tapping it opens the list.
                         AssistChip({ method = true }, modifier = Modifier.align(Alignment.CenterHorizontally),
-                            label = { Text(if (draft.calc.method < 0) "Method: Auto"
+                            label = { Text(if (draft.calc.method < 0) tr("Method: Auto")
                                 else methodLabel(draft.calc, draft.place), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { Icon(Icons.Rounded.Settings, null, Modifier.size(18.dp)) },
-                            trailingIcon = { Icon(Icons.Rounded.KeyboardArrowDown, "Change", Modifier.size(18.dp)) })
+                            trailingIcon = { Icon(Icons.Rounded.KeyboardArrowDown, tr("Change"), Modifier.size(18.dp)) })
                     }
                     REMIND -> {
-                        Say("Shall I remind you?")
-                        Aside("I’ll send a note when each of these begins. You can log it right from there.")
+                        Say(tr("Shall I remind you?"))
+                        Aside(tr("I’ll send a note when each of these begins. You can log it right from there."))
                         PrayerChips(draft.notify, cascade = true) { draft = draft.copy(notify = it) }
                     }
                     else -> AllSet(draft, name.trim())
@@ -152,19 +159,19 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                 }
             }, Modifier.fillMaxWidth().height(56.dp), enabled = step != PLACE || draft.place != null) {
                 Text(when (step) {
-                    WELCOME -> "Let’s begin"
-                    NAME -> if (name.isBlank()) "Skip for now" else "That’s me"
-                    REMIND -> "Yes, remind me"
-                    DONE -> "Open Qiyam"
-                    else -> "Continue"
+                    WELCOME -> tr("Let’s begin")
+                    NAME -> if (name.isBlank()) tr("Skip for now") else tr("That’s me")
+                    REMIND -> tr("Yes, remind me")
+                    DONE -> tr("Open Qiyam")
+                    else -> tr("Continue")
                 })
             }
             // The second line keeps its height so the button does not jump between questions.
             Box(Modifier.height(48.dp), Alignment.Center) {
                 if (step == WELCOME) TextButton({ restore() }) {
-                    Text(if (badFile) "That wasn’t a Qiyam backup. Try another" else "I have a backup")
+                    Text(if (badFile) tr("That wasn’t a Qiyam backup. Try another") else tr("I have a backup"))
                 }
-                if (step == REMIND) TextButton({ finishReminders(false) }) { Text("Not now") }
+                if (step == REMIND) TextButton({ finishReminders(false) }) { Text(tr("Not now")) }
             }
         }
     }
@@ -209,7 +216,7 @@ private fun NameField(value: String, change: (String) -> Unit, next: () -> Unit)
         keyboardActions = KeyboardActions(onNext = { next() }),
         decorationBox = { field ->
             Box {
-                if (value.isEmpty()) Text("Your name", style = style, color = c.outline)
+                if (value.isEmpty()) Text(tr("Your name"), style = style, color = c.outline)
                 field()
             }
         })
@@ -226,6 +233,27 @@ private fun AllSet(cfg: Config, name: String) {
                 .asSequence()
         }.first { it.second.isAfter(now) }
     }
-    Say(if (name.isEmpty()) "You’re all set." else "You’re all set, ${firstName(name)}.")
-    Aside("Next is ${prayerName(next.first, next.second.toLocalDate())} at ${next.second.clock()} in ${city.name}.")
+    Say(if (name.isEmpty()) tr("You’re all set.") else tr("You’re all set, {0}.", firstName(name)))
+    Aside(tr("Next is {0} at {1} in {2}.", prayerName(next.first, next.second.toLocalDate()), next.second.clock(), city.name))
+}
+
+/** Each language is written in its own script, so it can be found whatever is showing. */
+@Composable
+internal fun LanguageChooser() {
+    val ctx = LocalContext.current
+    val options = remember { Lang.options(ctx) }
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { o ->
+            val on = o.code == Lang.code
+            val c = MaterialTheme.colorScheme
+            Row(Modifier.fillMaxWidth().clip(if (on) CircleShape else MaterialTheme.shapes.large)
+                .background(if (on) c.primary else c.surfaceContainerHigh)
+                .selectable(on, role = Role.RadioButton) { Lang.use(ctx, o.code) }
+                .padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(o.name, Modifier.weight(1f), color = if (on) c.onPrimary else c.onSurface,
+                    style = MaterialTheme.typography.titleLarge)
+                if (on) Icon(Icons.Rounded.Check, null, tint = c.onPrimary)
+            }
+        }
+    }
 }

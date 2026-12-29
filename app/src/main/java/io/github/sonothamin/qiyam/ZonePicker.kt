@@ -56,13 +56,13 @@ fun ZonePicker(selected: String, auto: Boolean, pick: (String?) -> Unit, close: 
         all.filter { it.keys.contains(q, true) }
     }
     val list = rememberLazyListState((all.indexOfFirst { it.id == selected } - 2).coerceAtLeast(0))
-    FullScreen("Time zone", close) {
+    FullScreen(tr("Time zone"), close) {
         TextField(query, { query = it; list.requestScrollToItem(0) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            singleLine = true, shape = CircleShape, placeholder = { Text("City, country or GMT+6") },
+            singleLine = true, shape = CircleShape, placeholder = { Text(tr("City, country or GMT+6")) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent))
-        ListItem(headlineContent = { Text("Automatic") }, supportingContent = { Text("From your phone") },
+        ListItem(headlineContent = { Text(tr("Automatic")) }, supportingContent = { Text(tr("From your phone")) },
             colors = ListItemDefaults.colors(containerColor = if (auto) c.secondaryContainer else c.surfaceContainer),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).clip(MaterialTheme.shapes.large)
                 .clickable { pick(null) })

@@ -86,16 +86,16 @@ fun rememberLocator(fail: (String?) -> Unit, done: (City) -> Unit): Locator {
         val on = if (Build.VERSION.SDK_INT >= 28) lm.isLocationEnabled
             else lm.getProviders(true).any { it != LocationManager.PASSIVE_PROVIDER }
         when {
-            granted.values.none { it } -> fail("Allow location in app settings, or search.")
+            granted.values.none { it } -> fail(tr("Allow location in app settings, or search."))
             !on -> {
-                fail("Turn location on, then tap again.")
+                fail(tr("Turn location on, then tap again."))
                 runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
             }
             else -> {
                 busy = true
                 deviceLocation(ctx, scope) {
                     busy = false
-                    if (it == null) fail("No location fix. Try again, or search.") else done(it)
+                    if (it == null) fail(tr("No location fix. Try again, or search.")) else done(it)
                 }
             }
         }

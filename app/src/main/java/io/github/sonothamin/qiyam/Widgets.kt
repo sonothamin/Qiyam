@@ -47,12 +47,13 @@ object Widgets {
             val tomorrow = i == next.prayer && next.date.isAfter(today.date)
             cell(prayerName(i, if (tomorrow) next.date else today.date),
                 if (tomorrow) next.start else today.starts[i], i == shown)
-            if (i == 0) cell("Sunrise", today.sunrise, false)
+            if (i == 0) cell(tr("Sunrise"), today.sunrise, false)
         }
     }
 
     /** Redraws every placed widget and books the next redraw. */
     fun refresh(ctx: Context) {
+        Lang.load(ctx)
         val manager = AppWidgetManager.getInstance(ctx)
         val placed = listOf(PrayerWidget::class.java to R.layout.widget_prayer,
             SmallPrayerWidget::class.java to R.layout.widget_prayer_small,
@@ -75,6 +76,7 @@ object Widgets {
                 v.setOnClickPendingIntent(R.id.root, open)
                 v.setViewVisibility(R.id.content, View.GONE)
                 v.setViewVisibility(R.id.empty, View.VISIBLE)
+                v.setTextViewText(R.id.empty, tr("Open Qiyam to set your place"))
                 manager.updateAppWidget(ids, v)
             }
             return
@@ -94,7 +96,7 @@ object Widgets {
         val running = forbidden != null || current != null
         // The time is left out when it is the one the current waqt ends at.
         val following = prayerName(m.next.prayer, m.next.date)
-        val next = if (running && m.next.start == to) "Then $following" else "$following  ${m.next.start.clock()}"
+        val next = if (running && m.next.start == to) tr("Then {0}", following) else "$following  ${m.next.start.clock()}"
 
         placed.forEach { (ids, layout) ->
             val v = RemoteViews(ctx.packageName, layout)
@@ -106,13 +108,13 @@ object Widgets {
             v.setViewVisibility(R.id.name, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.state, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.caution, if (forbidden == null) View.GONE else View.VISIBLE)
-            v.setTextViewText(R.id.state, if (current != null) "now" else "coming up")
-            v.setTextViewText(R.id.caution, "Forbidden · ${forbidden?.label.orEmpty()}")
+            v.setTextViewText(R.id.state, if (current != null) tr("now") else tr("coming up"))
+            v.setTextViewText(R.id.caution, tr("Forbidden · {0}", tr(forbidden?.label.orEmpty())))
             val base = SystemClock.elapsedRealtime() + Duration.between(now, to).toMillis()
-            v.setChronometer(R.id.left, base, if (running) "%s left" else "in %s", true)
+            v.setChronometer(R.id.left, base, if (running) tr("{0} left", "%s") else tr("in {0}", "%s"), true)
             v.setChronometerCountDown(R.id.left, true)
             v.setProgressBar(R.id.progress, 1000, done, false)
-            v.setTextViewText(R.id.to, "${if (running) "Until" else "At"} ${to.clock()}")
+            v.setTextViewText(R.id.to, tr(if (running) "Until {0}" else "At {0}", to.clock()))
             v.setTextViewText(R.id.next, next)
             // The 4x1 lists what is on and what follows, with their hours.
             v.setViewVisibility(R.id.nowRow, if (running) View.VISIBLE else View.GONE)

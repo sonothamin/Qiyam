@@ -65,10 +65,10 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     if (makeUp) return MakeUp(owed, db, set) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Calendar") })
+        TopAppBar(title = { Text(tr("Calendar")) })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Segments(listOf("Month", "Insights"), view) { view = it }
+            Segments(listOf(tr("Month"), tr("Insights")), view) { view = it }
             if (view == 1) {
                 JumuahNotice(record)
                 Insights(record)
@@ -77,7 +77,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                 Column(Modifier.padding(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ month = month.minusMonths(1) }) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous month") }
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Previous month")) }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(month.format(DateTimeFormatter.ofPattern("MMMM y")),
                                 style = MaterialTheme.typography.titleLarge)
@@ -88,9 +88,10 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                 color = c.onSurfaceVariant)
                         }
                         IconButton({ month = month.plusMonths(1) }, enabled = month < YearMonth.from(today)) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next month") }
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Next month")) }
                     }
-                    Row { "SMTWTFS".forEach { Box(Modifier.weight(1f), Alignment.Center) { Text("$it") } } }
+                    Row { listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.weight(1f), Alignment.Center) {
+                        Text(java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.NARROW, Lang.locale)) } } }
                     val cells = List(month.atDay(1).dayOfWeek.value % 7) { null } +
                         (1..month.lengthOfMonth()).map { month.atDay(it) }
                     cells.chunked(7).forEach { week ->
@@ -106,7 +107,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                             // The ring is colour only, so say it too.
                                             .semantics { contentDescription = (0..4).joinToString(
                                                 prefix = "${d.dayOfMonth}: ") { p -> val s = record.at(d, p)
-                                                "${PRAYERS[p]} ${if (s == Status.NONE) "not logged" else s.label}" } }
+                                                "${tr(PRAYERS[p])} ${if (s == Status.NONE) tr("not logged") else tr(s.label)}" } }
                                             .drawBehind {
                                                 val w = 3.dp.toPx()
                                                 repeat(5) { i ->
@@ -149,7 +150,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     }
                 }
             }
-            if (owed.isNotEmpty()) Tile(Icons.Rounded.Refresh, "To make up", "${owed.size} missed") { makeUp = true }
+            if (owed.isNotEmpty()) Tile(Icons.Rounded.Refresh, tr("To make up"), tr("{0} missed", owed.size)) { makeUp = true }
             }
         }
     }
@@ -170,20 +171,20 @@ private fun MakeUp(owed: List<Pair<LocalDate, Int>>, db: Db, set: (LocalDate, In
         open = null
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
-            val done = if (s == Status.QADHA) "made up" else "excused"
-            val result = snackbar.showSnackbar("${prayerName(i, d)} $done", "Undo", duration = SnackbarDuration.Short)
+            val done = if (s == Status.QADHA) tr("made up") else tr("excused")
+            val result = snackbar.showSnackbar("${prayerName(i, d)} $done", tr("Undo"), duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) set(d, i, old)
         }
     }
     BackHandler(onBack = back)
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Page("To make up", back)
+            Page(tr("To make up"), back)
             if (owed.isEmpty()) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
                 Box(Modifier.size(128.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
                     Icon(Icons.Rounded.Check, null, Modifier.size(56.dp), tint = c.onPrimaryContainer)
                 }
-                Text("All caught up", Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
+                Text(tr("All caught up"), Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
             }
             LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -210,10 +211,10 @@ private fun MakeUp(owed: List<Pair<LocalDate, Int>>, db: Db, set: (LocalDate, In
                                     Button({ answer(d, i, Status.QADHA) }, Modifier.weight(1f).height(56.dp)) {
                                         Icon(Icons.Rounded.Refresh, null)
                                         Spacer(Modifier.width(8.dp))
-                                        Text("Made up")
+                                        Text(tr("Made up"))
                                     }
                                     FilledTonalButton({ answer(d, i, Status.EXCUSED) },
-                                        Modifier.weight(1f).height(56.dp)) { Text("Excused") }
+                                        Modifier.weight(1f).height(56.dp)) { Text(tr("Excused")) }
                                 }
                             }
                         }

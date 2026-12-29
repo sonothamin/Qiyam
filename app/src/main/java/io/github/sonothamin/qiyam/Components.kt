@@ -47,7 +47,7 @@ fun FullScreen(title: String, close: () -> Unit, underBar: Boolean = false,
 
 @Composable
 fun Page(title: String, back: () -> Unit) = TopAppBar(title = { Text(title) }, navigationIcon = {
-    IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } })
+    IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) } })
 
 /** An icon set on a round backing. */
 @Composable
@@ -89,10 +89,10 @@ fun Stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit, step
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         FilledTonalIconButton({ set((value - step).coerceIn(range)) }, enabled = value > range.first,
-            modifier = Modifier.semantics { contentDescription = "Decrease $label" }) { Text("−") }
+            modifier = Modifier.semantics { contentDescription = tr("Decrease {0}", label) }) { Text("−") }
         Text("$value", Modifier.widthIn(min = 40.dp).padding(horizontal = 8.dp))
         FilledTonalIconButton({ set((value + step).coerceIn(range)) }, enabled = value < range.last,
-            modifier = Modifier.semantics { contentDescription = "Increase $label" }) { Text("+") }
+            modifier = Modifier.semantics { contentDescription = tr("Increase {0}", label) }) { Text("+") }
     }
 
 @Composable

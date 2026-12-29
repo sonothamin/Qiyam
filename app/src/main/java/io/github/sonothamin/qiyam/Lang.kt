@@ -1,0 +1,60 @@
+package io.github.sonothamin.qiyam
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.Locale
+import org.json.JSONObject
+
+/**
+ * Translations live in assets/lang, one JSON file per language, keyed by the English text.
+ * To add a language, copy a file, name it by its language code and set "@name" (and "@rtl").
+ * Anything a file lacks is shown in English.
+ */
+object Lang {
+    class Option(val code: String, val name: String)
+
+    private class Table(val code: String, val rtl: Boolean, val text: Map<String, String>)
+
+    // Held as state, so screens redraw when the language changes.
+    private var table by mutableStateOf(Table("en", false, emptyMap()))
+
+    val code get() = table.code
+    val rtl get() = table.rtl
+    val locale: Locale get() = Locale.forLanguageTag(table.code)
+
+    private fun read(ctx: Context, code: String) =
+        JSONObject(ctx.assets.open("lang/$code.json").bufferedReader().use { it.readText() })
+
+    fun options(ctx: Context): List<Option> = listOf(Option("en", "English")) +
+        ctx.assets.list("lang").orEmpty().filter { it.endsWith(".json") }.sorted()
+            .map { it.removeSuffix(".json") }.map { Option(it, read(ctx, it).getString("@name")) }
+
+    /** Applies the saved language, or the phone's if there is a file for it. */
+    fun load(ctx: Context) {
+        val wanted = ctx.prefs().getString("lang", null) ?: ctx.resources.configuration.locales[0].language
+        val code = if (ctx.assets.list("lang").orEmpty().contains("$wanted.json")) wanted else "en"
+        if (code != table.code) table = if (code == "en") Table("en", false, emptyMap()) else {
+            val json = read(ctx, code)
+            Table(code, json.optBoolean("@rtl"), json.keys().asSequence().associateWith { json.getString(it) })
+        }
+        // Month and day names follow the language.
+        // English keeps the phone's own regional form where there is one.
+        val phone = ctx.resources.configuration.locales[0]
+        Locale.setDefault(if (phone.language == code) phone else locale)
+    }
+
+    fun use(ctx: Context, code: String) {
+        ctx.prefs().edit().putString("lang", code).apply()
+        load(ctx)
+        Reminders.register(ctx)
+        Widgets.refresh(ctx)
+    }
+
+    fun text(key: String) = table.text[key] ?: key
+}
+
+/** [key] in the chosen language, with {0}, {1}… replaced by [args]. */
+fun tr(key: String, vararg args: Any): String =
+    args.foldIndexed(Lang.text(key)) { i, s, a -> s.replace("{$i}", a.toString()) }

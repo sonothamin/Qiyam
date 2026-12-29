@@ -40,9 +40,9 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
     BackHandler { if (open == "Map") open = null else back() }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(if (open == "Map") "Map" else "Location") }, navigationIcon = {
+        TopAppBar(title = { Text(if (open == "Map") tr("Map") else tr("Location")) }, navigationIcon = {
             IconButton({ if (open == "Map") open = null else back() }) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } })
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) } })
         if (open == "Map") {
             Box(Modifier.weight(1f).fillMaxWidth().clip(MaterialTheme.shapes.large)) {
                 AndroidView({ context -> mapView(context, cfg.place).also { web = it } }, Modifier.fillMaxSize(),
@@ -53,7 +53,7 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                     val n = r.trim('"').split(",").mapNotNull { it.toDoubleOrNull() }
                     if (n.size == 2) scope.launch { pick(placeAt(ctx, n[0], n[1])) }
                 }
-            }, Modifier.fillMaxWidth().padding(16.dp).height(56.dp)) { Text("Use this spot") }
+            }, Modifier.fillMaxWidth().padding(16.dp).height(56.dp)) { Text(tr("Use this spot")) }
         } else Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             cfg.place?.let { p ->
@@ -64,19 +64,19 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Way("Locate", R.drawable.ic_locate) { device(cfg.auto) }
-                Way("Search", R.drawable.ic_search) { open = "Search" }
-                Way("Map", R.drawable.ic_map) { open = "Map" }
+                Way(tr("Locate"), R.drawable.ic_locate) { device(cfg.auto) }
+                Way(tr("Search"), R.drawable.ic_search) { open = "Search" }
+                Way(tr("Map"), R.drawable.ic_map) { open = "Map" }
             }
             if (locator.busy) LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
             status?.let { Text(it, color = c.error) }
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val item = ListItemDefaults.colors(containerColor = c.surfaceContainer)
-                ListItem(headlineContent = { Text("Follow me") }, colors = item,
+                ListItem(headlineContent = { Text(tr("Follow me")) }, colors = item,
                     trailingContent = { Switch(cfg.auto, { if (it) device(true) else save(cfg.copy(auto = false)) }) })
                 val offset = gmt(zone).replace("+0", "+").replace("-0", "-").removeSuffix(":00")
-                ListItem(headlineContent = { Text("Time zone") }, colors = item,
-                    trailingContent = { Text(if (cfg.zone == null) "Auto · $offset" else offset,
+                ListItem(headlineContent = { Text(tr("Time zone")) }, colors = item,
+                    trailingContent = { Text(if (cfg.zone == null) tr("Auto · {0}", offset) else offset,
                         style = MaterialTheme.typography.titleMedium, color = c.primary) },
                     modifier = Modifier.clickable { open = "Zone" })
             }

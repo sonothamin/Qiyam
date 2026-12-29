@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter
 
 private fun left(from: ZonedDateTime, to: ZonedDateTime): String {
     val m = (Duration.between(from, to).seconds + 59) / 60
-    return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
+    return if (m >= 60) tr("{0}h {1}m", m / 60, m % 60) else tr("{0}m", m)
 }
 
 /** What is on now: its name, the time left, and the button to log it. */
@@ -44,8 +44,8 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
         // What it is, with its Arabic name facing it.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (forbidden != null) NoEntry(20.dp)
-            Text(if (forbidden != null) "Forbidden · ${forbidden.label}"
-                else prayerName(shown.prayer, shown.date) + if (current != null) " now" else " next",
+            Text(if (forbidden != null) tr("Forbidden · {0}", tr(forbidden.label))
+                else prayerName(shown.prayer, shown.date) + " " + if (current != null) tr("now") else tr("next"),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = accent)
             KuficName(shown.prayer, 28, date = shown.date, color = accent)
         }
@@ -59,7 +59,7 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = paper)) {
                 Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (status == Status.NONE) "Log" else status.label)
+                Text(if (status == Status.NONE) tr("Log") else tr(status.label))
             }
         }
         // The time remaining in what is on now; it drains as the waqt runs out.
@@ -88,7 +88,7 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
 private fun Band(f: Forbidden, active: Boolean) {
     val (soft, strong) = caution()
     val fg = if (active) strong else MaterialTheme.colorScheme.onSurfaceVariant
-    val spoken = "Forbidden time, ${f.label}, ${f.from.clock()} to ${f.to.clock()}"
+    val spoken = tr("Forbidden time, {0}, {1} to {2}", tr(f.label), f.from.clock(), f.to.clock())
     Row(Modifier.clip(CircleShape).background(if (active) soft else Color.Transparent)
         .clearAndSetSemantics { contentDescription = spoken }.padding(horizontal = 15.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,8 +124,8 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Column {
-            Text(if (name.isEmpty()) "Salam!" else "Salam ${firstName(name)}!", style = MaterialTheme.typography.titleLarge)
-            Text(DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " AH · " + city.name,
+            Text(if (name.isEmpty()) tr("Salam!") else tr("Salam {0}!", firstName(name)), style = MaterialTheme.typography.titleLarge)
+            Text(DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " " + tr("AH") + " · " + city.name,
                 style = MaterialTheme.typography.bodyMedium)
         } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -168,10 +168,10 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
-                    Triple("Imsak", today.starts[0].minusMinutes(calc.imsak.toLong()), Sky.IMSAK),
-                    Triple("Suhoor", today.starts[0].minusMinutes(calc.suhoor.toLong()), Sky.SUHOOR),
-                    Triple("Sunrise", today.sunrise, Sky.FAJR),
-                    Triple("Midnight", today.midnight, Sky.ISHA),
+                    Triple(tr("Imsak"), today.starts[0].minusMinutes(calc.imsak.toLong()), Sky.IMSAK),
+                    Triple(tr("Suhoor"), today.starts[0].minusMinutes(calc.suhoor.toLong()), Sky.SUHOOR),
+                    Triple(tr("Sunrise"), today.sunrise, Sky.FAJR),
+                    Triple(tr("Midnight"), today.midnight, Sky.ISHA),
                 ).forEach { (label, time, sky) ->
                     Column(Modifier.weight(1f).background(c.surfaceContainer, MaterialTheme.shapes.large)
                         .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

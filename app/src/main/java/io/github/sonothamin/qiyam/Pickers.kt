@@ -35,8 +35,8 @@ import kotlinx.coroutines.delay
 private fun methodName(m: CalculationMethod) = METHODS.firstOrNull { it.first == m }?.second ?: m.name
 
 /** The name of the method in use, saying when it was chosen from the location. */
-fun methodLabel(calc: Calc, city: City?) = METHODS.getOrNull(calc.method)?.second
-    ?: city?.let { "Auto · " + methodName(it.method) } ?: "Automatic"
+fun methodLabel(calc: Calc, city: City?) = METHODS.getOrNull(calc.method)?.second?.let { tr(it) }
+    ?: city?.let { tr("Auto · {0}", tr(methodName(it.method))) } ?: tr("Automatic")
 
 /** Every method on one line, with today's Fajr and Isha and how far each is from the times in use. */
 @Composable
@@ -46,11 +46,11 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
     val date = LocalDate.now(city?.let { ZoneId.of(it.zone) } ?: ZoneId.systemDefault())
     val inUse = remember(city, cfg.hanafi, cfg.calc, date) { city?.let { times(it, cfg.hanafi, date, cfg.calc) } }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    FullScreen("Calculation method", close, underBar = true) {
+    FullScreen(tr("Calculation method"), close, underBar = true) {
         // The column names are written once, above the list.
         Row(Modifier.fillMaxWidth().padding(horizontal = 32.dp)) {
             Spacer(Modifier.weight(1f))
-            listOf("Fajr", "Isha").forEach {
+            listOf(tr("Fajr"), tr("Isha")).forEach {
                 Text(it, Modifier.width(78.dp), color = c.onSurfaceVariant, textAlign = TextAlign.End,
                     style = MaterialTheme.typography.labelLarge)
             }
@@ -64,7 +64,7 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
                     city?.let { times(it, cfg.hanafi, date, cfg.calc.set(0, index)) }
                 }
                 val note = if (entry == null) city?.let { methodName(it.method) }
-                    else if (entry.first == city?.method) "Auto" else null
+                    else if (entry.first == city?.method) tr("Auto") else null
                 Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
                     .background(if (on) c.primary.copy(alpha = .14f) else c.surfaceContainer)
                     .border(2.dp, if (on) c.primary else Color.Transparent, MaterialTheme.shapes.large)
@@ -75,7 +75,7 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
                         if (on) Box(Modifier.size(20.dp).background(c.primary, Khatam), Alignment.Center) {
                             Icon(Icons.Rounded.Check, null, Modifier.size(12.dp), tint = c.onPrimary)
                         }
-                        Text(entry?.second ?: "Automatic", style = MaterialTheme.typography.titleSmall)
+                        Text(entry?.second?.let { tr(it) } ?: tr("Automatic"), style = MaterialTheme.typography.titleSmall)
                         if (note != null) Text(note, style = MaterialTheme.typography.labelSmall,
                             color = c.onSurfaceVariant)
                     }
@@ -101,7 +101,7 @@ fun AsrChooser(cfg: Config, pick: (Boolean) -> Unit) {
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(MaterialTheme.shapes.extraLarge),
         horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(false to "Shafi‘i, Maliki, Hanbali", true to "Hanafi").forEach { (hanafi, school) ->
+        listOf(false to tr("Shafi‘i, Maliki, Hanbali"), true to tr("Hanafi")).forEach { (hanafi, school) ->
             val on = cfg.hanafi == hanafi
             val fg = if (on) c.onPrimaryContainer else c.onSurface
             Column(Modifier.weight(1f).fillMaxHeight()
@@ -145,12 +145,12 @@ fun SearchPicker(pick: (City) -> Unit, close: () -> Unit) {
         searching = false
     }
 
-    FullScreen("Find your city", close) {
+    FullScreen(tr("Find your city"), close) {
         TextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
-            singleLine = true, shape = CircleShape, placeholder = { Text("City or 23.81, 90.41") },
+            singleLine = true, shape = CircleShape, placeholder = { Text(tr("City or 23.81, 90.41")) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, "Clear") }
+                if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Clear, tr("Clear")) }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent,
@@ -158,12 +158,12 @@ fun SearchPicker(pick: (City) -> Unit, close: () -> Unit) {
         LaunchedEffect(Unit) { focus.requestFocus() }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tile(Icons.Rounded.LocationOn, "Use my location", if (locator.busy) "Finding you…" else "Most accurate") {
+            Tile(Icons.Rounded.LocationOn, tr("Use my location"), if (locator.busy) tr("Finding you…") else tr("Most accurate")) {
                 if (!locator.busy) locator.go()
             }
             if (searching || locator.busy) LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (point != null) Tile(Icons.Rounded.Place, "Use these coordinates",
+            if (point != null) Tile(Icons.Rounded.Place, tr("Use these coordinates"),
                 "%.4f, %.4f".format(point[0], point[1])) { pick(coordinates(point[0], point[1])) }
             results.forEach { r ->
                 Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
@@ -178,7 +178,7 @@ fun SearchPicker(pick: (City) -> Unit, close: () -> Unit) {
                 }
             }
             if (!searching && results.isEmpty() && searched == query && query.isNotBlank() && point == null)
-                Text("No match. Check your connection, or enter latitude, longitude.")
+                Text(tr("No match. Check your connection, or enter latitude, longitude."))
         }
     }
 }

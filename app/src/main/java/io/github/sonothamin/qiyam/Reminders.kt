@@ -52,9 +52,10 @@ private fun events(cfg: Config): List<Event> {
 object Reminders {
     /** Safe to repeat: Android keeps whatever the person has since changed. */
     fun register(ctx: Context) {
+        Lang.load(ctx)
         val manager = ctx.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannels(Kind.entries.map { kind ->
-            NotificationChannel(kind.channel, kind.title, kind.importance).apply { description = kind.about }
+            NotificationChannel(kind.channel, tr(kind.title), kind.importance).apply { description = tr(kind.about) }
         })
         // The single category used before these three.
         manager.deleteNotificationChannel("prayer")
@@ -105,28 +106,28 @@ object Reminders {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             manager.notify(10, Notification.Builder(ctx, e.kind.channel)
                 .setSmallIcon(Icon.createWithResource(ctx, R.drawable.ic_notify))
-                .setContentTitle("Jumu’ah at ${e.start}").setContentText("You missed the last $missed")
+                .setContentTitle(tr("Jumu’ah at {0}", e.start)).setContentText(tr("You missed the last {0}", missed))
                 .setContentIntent(insights).setAutoCancel(true).build())
             return
         }
         val name = prayerName(e.prayer, e.date)
         val title = when (e.kind) {
-            Kind.EARLY -> "$name in ${cfg.notify.early} min"
-            Kind.START -> "$name time"
-            Kind.ENDING -> "$name ends in ${cfg.notify.ending} min"
+            Kind.EARLY -> tr("{0} in {1} min", name, cfg.notify.early)
+            Kind.START -> tr("{0} time", name)
+            Kind.ENDING -> tr("{0} ends in {1} min", name, cfg.notify.ending)
             Kind.JUMUAH -> return
         }
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         val icon = Icon.createWithResource(ctx, R.drawable.ic_notify)
         val builder = Notification.Builder(ctx, e.kind.channel).setCategory(Notification.CATEGORY_REMINDER).setSmallIcon(icon).setContentTitle(title)
-            .setContentText("Starts ${e.start}").setContentIntent(open).setAutoCancel(true)
+            .setContentText(tr("Starts {0}", e.start)).setContentIntent(open).setAutoCancel(true)
         if (e.kind != Kind.EARLY) {
             val log = PendingIntent.getBroadcast(ctx, e.prayer + 1,
                 Intent(ctx, ReminderReceiver::class.java).setAction(PRAYED)
                     .putExtra("date", e.date.toString()).putExtra("prayer", e.prayer),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            builder.addAction(Notification.Action.Builder(icon, "Prayed", log).build())
+            builder.addAction(Notification.Action.Builder(icon, tr("Prayed"), log).build())
         }
         manager.notify(e.prayer, builder.build())
     }

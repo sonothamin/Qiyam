@@ -23,30 +23,30 @@ fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
     BackHandler(onBack = back)
 
     Column(Modifier.fillMaxSize()) {
-        Page("Calculation", back)
+        Page(tr("Calculation"), back)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(Icons.Rounded.Build, "Method", methodLabel(k, cfg.place)) { method = true }
-            Text("Asr", style = MaterialTheme.typography.titleLarge)
+            Tile(Icons.Rounded.Build, tr("Method"), methodLabel(k, cfg.place)) { method = true }
+            Text(tr("Asr"), style = MaterialTheme.typography.titleLarge)
             AsrChooser(cfg) { save(cfg.copy(hanafi = it)) }
             Block {
-                Choose("Isha ends", listOf("Fajr", "Midnight"), k.v[3]) { set(3, it) }
-                Choose("Asr ends", listOf("Sunset", "Early"), k.v[4]) { set(4, it) }
-                Choose("Night ends", listOf("Fajr", "Sunrise"), k.v[5]) { set(5, it) }
+                Choose(tr("Isha ends"), listOf(tr("Fajr"), tr("Midnight")), k.v[3]) { set(3, it) }
+                Choose(tr("Asr ends"), listOf(tr("Sunset"), tr("Early")), k.v[4]) { set(4, it) }
+                Choose(tr("Night ends"), listOf(tr("Fajr"), tr("Sunrise")), k.v[5]) { set(5, it) }
                 // Twilight rules only matter far from the equator.
                 if (abs(cfg.place?.lat ?: 0.0) >= 48) HighLatitude(k.highLat) { set(6, it) }
             }
-            Block("Minutes before Fajr") {
-                Stepper("Suhoor", k.suhoor, 0..120, { set(1, it) }, 5)
-                Stepper("Imsak", k.imsak, 0..30, { set(2, it) })
+            Block(tr("Minutes before Fajr")) {
+                Stepper(tr("Suhoor"), k.suhoor, 0..120, { set(1, it) }, 5)
+                Stepper(tr("Imsak"), k.imsak, 0..30, { set(2, it) })
             }
-            Block("Forbidden time length (minutes)") {
-                listOf("Sunrise", "Noon", "Sunset").forEachIndexed { i, n ->
+            Block(tr("Forbidden time length (minutes)")) {
+                listOf(tr("Sunrise"), tr("Noon"), tr("Sunset")).forEachIndexed { i, n ->
                     Stepper(n, k.forbidden[i], 0..45, { set(8 + i, it) }) }
             }
-            Block("Adjust times (minutes)") {
-                if (offsets) PRAYERS.forEachIndexed { i, p -> Stepper(p, k.offsets[i], -60..60, { set(11 + i, it) }) }
-                TextButton({ offsets = !offsets }) { Text(if (offsets) "Hide" else "Show each prayer") }
+            Block(tr("Adjust times (minutes)")) {
+                if (offsets) PRAYERS.forEachIndexed { i, p -> Stepper(tr(p), k.offsets[i], -60..60, { set(11 + i, it) }) }
+                TextButton({ offsets = !offsets }) { Text(if (offsets) tr("Hide") else tr("Show each prayer")) }
             }
         }
     }
@@ -63,10 +63,10 @@ private fun Choose(label: String, options: List<String>, selected: Int, pick: (I
 
 @Composable
 private fun HighLatitude(selected: Int, pick: (Int) -> Unit) {
-    val options = listOf("Angle", "Middle of night", "1/7 of night")
+    val options = listOf(tr("Angle"), tr("Middle of night"), tr("1/7 of night"))
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("High latitude", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(tr("High latitude"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Box {
             OutlinedButton({ open = true }) { Text(options[selected] + "  ▾") }
             DropdownMenu(open, { open = false }) {

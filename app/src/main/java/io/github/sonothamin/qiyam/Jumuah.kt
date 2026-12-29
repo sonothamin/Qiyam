@@ -57,17 +57,17 @@ fun JumuahNotice(r: Record) {
             IconButton({
                 prefs.edit { putString("jumuahDismissed", week) }
                 dismissed = week
-            }) { Icon(Icons.Rounded.Close, "Dismiss", tint = strong) }
+            }) { Icon(Icons.Rounded.Close, tr("Dismiss"), tint = strong) }
         }
-        Text("$missed Jumu’ahs missed in a row", color = strong, style = MaterialTheme.typography.titleLarge,
+        Text(tr("{0} Jumu’ahs missed in a row", missed), color = strong, style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center)
         Text("مَنْ تَرَكَ ثَلاَثَ جُمَعٍ تَهَاوُنًا بِهَا طَبَعَ اللَّهُ عَلَى قَلْبِهِ", Modifier.fillMaxWidth(), color = ink,
             style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Rtl,
                 lineHeight = 44.sp), textAlign = TextAlign.Center)
         Box(Modifier.size(12.dp).background(strong, Khatam))
-        Text("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”",
+        Text(tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”"),
             color = ink, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        Text("Sunan an-Nasa’i 1369 · Hasan (Darussalam)", color = ink.copy(alpha = .7f),
+        Text(tr("Sunan an-Nasa’i 1369 · Hasan (Darussalam)"), color = ink.copy(alpha = .7f),
             style = MaterialTheme.typography.labelSmall)
     }
 }

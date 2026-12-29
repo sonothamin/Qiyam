@@ -57,24 +57,23 @@ fun About(back: () -> Unit) {
     BackHandler(onBack = back)
 
     Column(Modifier.fillMaxSize()) {
-        Page("About", back)
+        Page(tr("About"), back)
         Column(Modifier.verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Banner("Version $version")
+            Banner(tr("Version {0}", version.toString()))
             Group {
-                Line("Author", "Sonoth Amin") { open("https://github.com/sonothamin") }
-                Line("Source code", "GitHub") { open(SOURCE) }
-                Line("Report a problem", "Open an issue") { open("$SOURCE/issues") }
+                Line(tr("Author"), "Sonoth Amin") { open("https://github.com/sonothamin") }
+                Line(tr("Source code"), "GitHub") { open(SOURCE) }
+                Line(tr("Report a problem"), tr("Open an issue")) { open("$SOURCE/issues") }
             }
             Block("GNU General Public License v3") {
-                Text("Copyright © 2026 Sonoth Amin\n\nQiyam is free software: you may share and change it under " +
-                    "this license. It comes with no warranty.")
-                FilledTonalButton({ open("$SOURCE/blob/HEAD/LICENSE") }) { Text("Read the license") }
+                Text("Copyright © 2026 Sonoth Amin\n\n" + tr("Qiyam is free software: you may share and change it under this license. It comes with no warranty."))
+                FilledTonalButton({ open("$SOURCE/blob/HEAD/LICENSE") }) { Text(tr("Read the license")) }
             }
-            Text("Open source libraries", Modifier.padding(start = 16.dp, top = 8.dp),
+            Text(tr("Open source libraries"), Modifier.padding(start = 16.dp, top = 8.dp),
                 style = MaterialTheme.typography.titleMedium)
             Group {
                 LIBRARIES.forEach { Line(it.name, it.license) { open(it.url) } }
-                Line("OpenStreetMap", "Map data © contributors, ODbL") {
+                Line("OpenStreetMap", tr("Map data © contributors, ODbL")) {
                     open("https://www.openstreetmap.org/copyright") }
             }
         }

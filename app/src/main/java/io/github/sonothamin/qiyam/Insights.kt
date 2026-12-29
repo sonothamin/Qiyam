@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /** The log as insights read it: a past prayer left unlogged since the first entry counts as missed. */
 class Record(private val log: Map<LocalDate, List<Status>>, val today: LocalDate,
@@ -62,10 +61,10 @@ fun Insights(r: Record) {
     val c = MaterialTheme.colorScheme
     val start = r.today.withDayOfMonth(1)
     val month = r.days(start)
-    Stat("${r.streak}", "day streak · best ${r.best}", Modifier.fillMaxWidth())
+    Stat("${r.streak}", tr("day streak · best {0}", r.best), Modifier.fillMaxWidth())
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Stat("${r.count(month) { it.done() }}", "prayed this month", Modifier.weight(1f))
-        Stat("${r.count(month) { it == Status.MISSED }}", "missed this month", Modifier.weight(1f))
+        Stat("${r.count(month) { it.done() }}", tr("prayed this month"), Modifier.weight(1f))
+        Stat("${r.count(month) { it == Status.MISSED }}", tr("missed this month"), Modifier.weight(1f))
     }
 
     // One tile per prayer per day: each was either prayed or not.
@@ -73,7 +72,7 @@ fun Insights(r: Record) {
         PRAYERS.forEachIndexed { i, p ->
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(p, Modifier.width(60.dp), style = MaterialTheme.typography.labelMedium)
+                Text(tr(p), Modifier.width(60.dp), style = MaterialTheme.typography.labelMedium)
                 (1..r.today.lengthOfMonth()).forEach { n ->
                     val color = when (r.at(start.withDayOfMonth(n), i)) {
                         Status.PRAYED -> c.primary
@@ -91,24 +90,24 @@ fun Insights(r: Record) {
     if (r.tracked < 7) Block {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatusBadge(Status.NONE)
-            Text("${7 - r.tracked} more days for patterns", style = MaterialTheme.typography.titleMedium)
+            Text(tr("{0} more days for patterns", 7 - r.tracked), style = MaterialTheme.typography.titleMedium)
         }
     } else {
         val recent = r.days(r.today.minusDays(29))
-        Top(r, recent, Status.MISSED, "Most missed, last 30 days")
-        Top(r, recent, Status.QADHA, "Most qadha, last 30 days")
-        Stat("${recent.count { r.full(it) }}", "full days in the last 30", Modifier.fillMaxWidth())
+        Top(r, recent, Status.MISSED, tr("Most missed, last 30 days"))
+        Top(r, recent, Status.QADHA, tr("Most qadha, last 30 days"))
+        Stat("${recent.count { r.full(it) }}", tr("full days in the last 30"), Modifier.fillMaxWidth())
     }
 
     if (r.tracked >= 28) {
         // Rates, not totals, as some weekdays occur more often than others in the span.
         val past = r.days(r.today.minusDays(90), r.today.minusDays(1)).groupBy { it.dayOfWeek }
-        fun name(d: java.time.DayOfWeek) = d.getDisplayName(TextStyle.FULL, Locale.getDefault())
+        fun name(d: java.time.DayOfWeek) = d.getDisplayName(TextStyle.FULL, Lang.locale)
         val day = past.mapValues { (_, ds) -> r.count(ds) { it == Status.MISSED }.toFloat() / ds.size }.worst()
         val pair = past.flatMap { (w, ds) -> (0..4).map { i ->
             (w to i) to ds.count { r.at(it, i) == Status.MISSED }.toFloat() / ds.size } }.toMap().worst()
-        if (day != null) Stat(name(day), "weakest day", Modifier.fillMaxWidth())
-        if (pair != null) Stat("${name(pair.first)} ${if (fridayJumuah && pair.first == java.time.DayOfWeek.FRIDAY && pair.second == 1) "Jumu’ah" else PRAYERS[pair.second]}", "slips most often", Modifier.fillMaxWidth())
+        if (day != null) Stat(name(day), tr("weakest day"), Modifier.fillMaxWidth())
+        if (pair != null) Stat("${name(pair.first)} ${if (fridayJumuah && pair.first == java.time.DayOfWeek.FRIDAY && pair.second == 1) tr("Jumu’ah") else tr(PRAYERS[pair.second])}", tr("slips most often"), Modifier.fillMaxWidth())
     }
 
     if (r.tracked >= 60) {
@@ -119,8 +118,8 @@ fun Insights(r: Record) {
             fun missed(from: LocalDate) =
                 r.count(r.days(from, from.plusDays(span - 1L))) { it == Status.MISSED }
             val change = missed(start) - missed(before)
-            Stat(if (change == 0) "Same" else "${kotlin.math.abs(change)} ${if (change < 0) "fewer" else "more"}",
-                "missed than this point last month", Modifier.fillMaxWidth())
+            Stat(if (change == 0) tr("Same") else tr(if (change < 0) "{0} fewer" else "{0} more", kotlin.math.abs(change)),
+                tr("missed than this point last month"), Modifier.fillMaxWidth())
         }
     }
 }
@@ -134,7 +133,7 @@ private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String)
     val tied = (0..4).filter { counts[it] == top }
     Block(title) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val names = if (tied.size == 5) "All five" else tied.joinToString { PRAYERS[it] }
+            val names = if (tied.size == 5) tr("All five") else tied.joinToString { tr(PRAYERS[it]) }
             Text("$names · $top", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
             tied.singleOrNull()?.let { KuficName(it, 40) }
         }

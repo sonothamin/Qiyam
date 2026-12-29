@@ -25,7 +25,7 @@ fun jumuah(prayer: Int, date: java.time.LocalDate) =
     fridayJumuah && prayer == 1 && date.dayOfWeek == java.time.DayOfWeek.FRIDAY
 
 /** The prayer's name on [date]: Friday's noon prayer is Jumu’ah. */
-fun prayerName(prayer: Int, date: java.time.LocalDate) = if (jumuah(prayer, date)) "Jumu’ah" else PRAYERS[prayer]
+fun prayerName(prayer: Int, date: java.time.LocalDate) = tr(if (jumuah(prayer, date)) "Jumu’ah" else PRAYERS[prayer])
 
 data class City(val name: String, val lat: Double, val lng: Double, val zone: String,
                 val method: CalculationMethod, val country: String = "")

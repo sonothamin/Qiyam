@@ -109,31 +109,31 @@ fun BackupGroup(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Uni
             say(withContext(Dispatchers.IO) {
                 runCatching {
                     ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(export(db, cfg).toByteArray()) }
-                    "Exported"
-                }.getOrDefault("Could not write that file")
+                    tr("Exported")
+                }.getOrDefault(tr("Could not write that file"))
             })
         }
     }
     val choose = rememberImport {
         pending = it
-        if (it == null) say("That is not a Qiyam backup")
+        if (it == null) say(tr("That is not a Qiyam backup"))
     }
 
     Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        BackupRow(Icons.Rounded.Share, "Export") { create.launch("qiyam-${LocalDate.now()}.json") }
-        BackupRow(Icons.Rounded.Add, "Import", choose)
+        BackupRow(Icons.Rounded.Share, tr("Export")) { create.launch("qiyam-${LocalDate.now()}.json") }
+        BackupRow(Icons.Rounded.Add, tr("Import"), choose)
     }
     pending?.let { b ->
         ModalBottomSheet(onDismissRequest = { pending = null }) {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${b.entries.size}", style = MaterialTheme.typography.displayMedium)
-                Text("logged prayers")
-                if (b.entries.isNotEmpty()) Text("${b.entries.minOf { it.first }} to ${b.entries.maxOf { it.first }}")
-                Text("Entries for the same prayer are replaced; the rest are kept.",
+                Text(tr("logged prayers"))
+                if (b.entries.isNotEmpty()) Text(tr("{0} to {1}", b.entries.minOf { it.first }, b.entries.maxOf { it.first }))
+                Text(tr("Entries for the same prayer are replaced; the rest are kept."),
                     style = MaterialTheme.typography.bodyMedium)
                 if (b.config != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Restore settings too", Modifier.weight(1f))
+                    Text(tr("Restore settings too"), Modifier.weight(1f))
                     Switch(settingsToo, { settingsToo = it })
                 }
                 Button({
@@ -143,9 +143,9 @@ fun BackupGroup(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Uni
                         save(it.copy(name = it.name ?: cfg.name, place = it.place ?: cfg.place))
                     }
                     pending = null
-                    say("Imported")
+                    say(tr("Imported"))
                     imported()
-                }, Modifier.fillMaxWidth().height(56.dp)) { Text("Import") }
+                }, Modifier.fillMaxWidth().height(56.dp)) { Text(tr("Import")) }
             }
         }
     }

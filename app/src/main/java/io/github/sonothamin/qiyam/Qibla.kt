@@ -89,7 +89,7 @@ fun Qibla(place: City) {
     val text = rememberTextMeasurer()
     val letter = MaterialTheme.typography.titleMedium.copy(color = c.onSurface)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        TopAppBar(title = { Text("Qibla") })
+        TopAppBar(title = { Text(tr("Qibla")) })
         Spacer(Modifier.weight(1f))
         Canvas(Modifier.padding(32.dp).widthIn(max = 420.dp).fillMaxWidth().aspectRatio(1f)) {
             val r = size.minDimension / 2
@@ -136,13 +136,13 @@ fun Qibla(place: City) {
                 drawCircle(c.primary, 8.dp.toPx())
             }
         }
-        Text(if (sensor == null) "${bearing.roundToInt()}° from north"
-            else if (aligned) "Facing the Qibla"
-            else "Turn ${if (off > 0) "right" else "left"} ${abs(off).roundToInt()}°",
+        Text(if (sensor == null) tr("{0}° from north", bearing.roundToInt())
+            else if (aligned) tr("Facing the Qibla")
+            else tr(if (off > 0) "Turn right {0}°" else "Turn left {0}°", abs(off).roundToInt()),
             style = MaterialTheme.typography.headlineMedium, color = if (aligned) c.primary else c.onSurface)
-        Text(if (sensor == null) "This phone has no compass" else "Qibla ${bearing.roundToInt()}° · ${place.name}",
+        Text(if (sensor == null) tr("This phone has no compass") else tr("Qibla {0}° · {1}", bearing.roundToInt(), place.name),
             style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
-        if (sensor != null) Text(if (unsure) "Wave the phone in a figure 8 to calibrate" else "Hold flat, away from metal",
+        if (sensor != null) Text(if (unsure) tr("Wave the phone in a figure 8 to calibrate") else tr("Hold flat, away from metal"),
             Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium,
             color = if (unsure) c.error else c.onSurfaceVariant)
         Spacer(Modifier.weight(1f))

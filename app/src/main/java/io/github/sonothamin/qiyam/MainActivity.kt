@@ -1,6 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -56,6 +60,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) openInsights = intent.getBooleanExtra("insights", false)
         val prefs = prefs()
         val db = Db.get(this)
+        Lang.load(this)
         setContent {
             var cfg by remember { mutableStateOf(prefs.config()) }
             fun save(n: Config) {
@@ -77,7 +82,8 @@ class MainActivity : ComponentActivity() {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
                 enableEdgeToEdge(bars, bars)
             }
-            QiyamTheme(dark, cfg.dynamic) {
+            val direction = if (Lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            QiyamTheme(dark, cfg.dynamic) { CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 var version by remember { mutableIntStateOf(0) }
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
@@ -89,7 +95,7 @@ class MainActivity : ComponentActivity() {
                         listOf("Home" to Icons.Rounded.Home, "Calendar" to Icons.Rounded.DateRange,
                             "Qibla" to ImageVector.vectorResource(R.drawable.ic_qibla),
                             "Settings" to Icons.Rounded.Settings).forEachIndexed { i, (label, icon) ->
-                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(label) })
+                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(tr(label)) })
                         }
                     }
                 }) { pad ->
@@ -135,15 +141,15 @@ class MainActivity : ComponentActivity() {
                                             else androidx.compose.ui.graphics.Color.Transparent)
                                         .selectable(s == logged, role = Role.RadioButton) { log(s) }.padding(4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally) {
-                                        StatusBadge(s, 64, CircleShape); Text(s.label)
+                                        StatusBadge(s, 64, CircleShape); Text(tr(s.label))
                                     }
                                 }
                             }
-                            TextButton({ log(Status.NONE) }) { Text("Clear") }
+                            TextButton({ log(Status.NONE) }) { Text(tr("Clear")) }
                         }
                     }
                 }
-            }
+            } }
         }
     }
 }

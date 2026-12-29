@@ -72,7 +72,7 @@ fun PrayerChips(notify: Notify, cascade: Boolean = false, change: (Notify) -> Un
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SkyGlyph(Sky.entries[i], fg, Modifier.size(28.dp))
                 KuficName(i, 12, color = fg)
-                Text(name, color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(tr(name), color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
         }
     }
@@ -91,34 +91,34 @@ fun NotificationSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) 
     BackHandler(onBack = back)
 
     Column(Modifier.fillMaxSize()) {
-        Page("Notifications", back)
+        Page(tr("Notifications"), back)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Block {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Prayer reminders", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text(tr("Prayer reminders"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     Switch(n.on, { if (it) enable() else set(n.copy(on = false)) })
                 }
             }
-            if (blocked) Tile(Icons.Rounded.Warning, "Notifications are blocked", "Tap to allow them") {
+            if (blocked) Tile(Icons.Rounded.Warning, tr("Notifications are blocked"), tr("Tap to allow them")) {
                 open(appSettings) }
             if (n.on) {
-                Block("Which prayers") { PrayerChips(n, change = ::set) }
-                Block("Heads-up before start (min)") {
+                Block(tr("Which prayers")) { PrayerChips(n, change = ::set) }
+                Block(tr("Heads-up before start (min)")) {
                     val values = listOf(0, 5, 10, 15, 30)
-                    Segments(listOf("Off", "5", "10", "15", "30"), values.indexOf(n.early)) {
+                    Segments(listOf(tr("Off"), "5", "10", "15", "30"), values.indexOf(n.early)) {
                         set(n.copy(early = values[it])) }
                 }
-                Block("If not logged, before it ends (min)") {
+                Block(tr("If not logged, before it ends (min)")) {
                     val values = listOf(0, 15, 30, 45)
-                    Segments(listOf("Off", "15", "30", "45"), values.indexOf(n.ending)) {
+                    Segments(listOf(tr("Off"), "15", "30", "45"), values.indexOf(n.ending)) {
                         set(n.copy(ending = values[it])) }
                 }
                 if (!Reminders.exact(ctx))
-                    Tile(Icons.Rounded.Warning, "Reminders may be late", "Allow exact alarms") {
+                    Tile(Icons.Rounded.Warning, tr("Reminders may be late"), tr("Allow exact alarms")) {
                         open(Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",
                             "package:${ctx.packageName}".toUri())) }
-                Tile(Icons.Rounded.Settings, "Sound and vibration", "In system settings") { open(appSettings) }
+                Tile(Icons.Rounded.Settings, tr("Sound and vibration"), tr("In system settings")) { open(appSettings) }
             }
         }
     }

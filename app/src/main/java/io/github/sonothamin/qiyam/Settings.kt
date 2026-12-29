@@ -1,6 +1,12 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,29 +33,37 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         "about" -> return About(back)
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Settings") })
+        TopAppBar(title = { Text(tr("Settings")) })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }
-            Tile(Icons.Rounded.LocationOn, "Location", cfg.place?.name.orEmpty()) { page = "location" }
-            Tile(Icons.Rounded.DateRange, "Calculation", methodLabel(cfg.calc, cfg.place)) { page = "calc" }
-            Tile(Icons.Rounded.Notifications, "Notifications", if (cfg.notify.on) "On" else "Off") { page = "notify" }
+            Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty()) { page = "location" }
+            Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place)) { page = "calc" }
+            Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off")) { page = "notify" }
             BackupGroup(cfg, save, db, imported)
-            Block("Friday noon prayer") {
-                Segments(listOf("Jumu’ah", "Dhuhr"), if (cfg.jumuah) 0 else 1) {
+            Block(tr("Friday noon prayer")) {
+                Segments(listOf(tr("Jumu’ah"), tr("Dhuhr")), if (cfg.jumuah) 0 else 1) {
                     save(cfg.copy(jumuah = it == 0))
                 }
-                Text("Jumu’ah is not obligatory for women.", style = MaterialTheme.typography.bodySmall,
+                Text(tr("Jumu’ah is not obligatory for women."), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Block("Theme") {
-                Segments(listOf("System", "Light", "Dark"), cfg.theme) { save(cfg.copy(theme = it)) }
+            Block(tr("Language")) {
+                var choosing by remember { mutableStateOf(false) }
+                val current = Lang.options(LocalContext.current).first { it.code == Lang.code }.name
+                FilledTonalButton({ choosing = true }) { Text(current) }
+                if (choosing) AlertDialog(onDismissRequest = { choosing = false },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) { LanguageChooser() } },
+                    confirmButton = { TextButton({ choosing = false }) { Text(tr("Save")) } })
+            }
+            Block(tr("Theme")) {
+                Segments(listOf(tr("System"), tr("Light"), tr("Dark")), cfg.theme) { save(cfg.copy(theme = it)) }
                 if (android.os.Build.VERSION.SDK_INT >= 31) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Wallpaper colors", Modifier.weight(1f))
+                    Text(tr("Wallpaper colors"), Modifier.weight(1f))
                     Switch(cfg.dynamic, { save(cfg.copy(dynamic = it)) })
                 }
             }
-            Tile(Icons.Rounded.Info, "About", "Version, source, license") { page = "about" }
+            Tile(Icons.Rounded.Info, tr("About"), tr("Version, source, license")) { page = "about" }
         }
     }
 }
@@ -66,9 +80,9 @@ private fun NameRow(name: String, change: (String) -> Unit) {
             else Text(firstName(name).take(1).uppercase(), style = MaterialTheme.typography.headlineMedium,
                 color = c.onPrimaryContainer)
         }
-        Text(name.ifEmpty { "Add your name" }, Modifier.weight(1f),
+        Text(name.ifEmpty { tr("Add your name") }, Modifier.weight(1f),
             style = MaterialTheme.typography.headlineMedium)
-        FilledTonalIconButton({ editing = true }) { Icon(Icons.Rounded.Edit, "Edit name") }
+        FilledTonalIconButton({ editing = true }) { Icon(Icons.Rounded.Edit, tr("Edit name")) }
     }
     if (editing) {
         var draft by rememberSaveable { mutableStateOf(name) }
@@ -77,14 +91,14 @@ private fun NameRow(name: String, change: (String) -> Unit) {
             editing = false
         }
         AlertDialog(onDismissRequest = { editing = false },
-            title = { Text("Your name") },
+            title = { Text(tr("Your name")) },
             text = {
                 OutlinedTextField(draft, { draft = it.take(30) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { done() }))
             },
-            confirmButton = { TextButton({ done() }) { Text("Save") } },
-            dismissButton = { TextButton({ editing = false }) { Text("Cancel") } })
+            confirmButton = { TextButton({ done() }) { Text(tr("Save")) } },
+            dismissButton = { TextButton({ editing = false }) { Text(tr("Cancel")) } })
     }
 }

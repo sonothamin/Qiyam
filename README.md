@@ -20,6 +20,7 @@
 | **Qibla** | A compass toward Makkah |
 | **Widgets** | 2×2, 4×1 and 4×2 |
 | **Backup** | Import and export as JSON |
+| **Languages** | English, বাংলা, العربية, हिन्दी, اردو; add one with a JSON file in `app/src/main/assets/lang` |
 
 Searching for a place and using the map need a connection.
 
