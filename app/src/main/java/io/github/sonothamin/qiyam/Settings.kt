@@ -53,10 +53,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
             val ctx = LocalContext.current
             Tile(ImageVector.vectorResource(R.drawable.ic_language), tr("Language"),
                 Lang.options(ctx).first { it.code == Lang.code }.name) { choosing = true }
-            if (choosing) AlertDialog(onDismissRequest = { choosing = false },
-                title = { Text(tr("Language")) },
-                text = { Column(Modifier.verticalScroll(rememberScrollState())) { LanguageChooser { choosing = false } } },
-                confirmButton = { TextButton({ choosing = false }) { Text(tr("Cancel")) } })
+            if (choosing) LanguageSheet { choosing = false }
             Block(tr("Theme")) {
                 Segments(listOf(tr("System"), tr("Light"), tr("Dark")), cfg.theme) { save(cfg.copy(theme = it)) }
                 if (android.os.Build.VERSION.SDK_INT >= 31) Row(verticalAlignment = Alignment.CenterVertically) {

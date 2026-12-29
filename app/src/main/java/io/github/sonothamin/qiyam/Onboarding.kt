@@ -3,8 +3,6 @@ package io.github.sonothamin.qiyam
 
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.rounded.Check
@@ -240,6 +238,26 @@ private fun AllSet(cfg: Config, name: String) {
     Aside(tr("Next is {0} at {1} in {2}.", prayerName(next.first, next.second.toLocalDate()), next.second.clock(), city.name))
 }
 
+/** A globe in the corner, for anyone who would rather not start in English. */
+@Composable
+private fun LanguageButton() {
+    var open by remember { mutableStateOf(false) }
+    IconButton({ open = true }) { Icon(ImageVector.vectorResource(R.drawable.ic_language), tr("Language")) }
+    if (open) LanguageSheet { open = false }
+}
+
+/** Every language, in a drawer from the bottom of the screen. Picking one closes it. */
+@Composable
+internal fun LanguageSheet(close: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = close) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(tr("Language"), style = MaterialTheme.typography.headlineSmall)
+            LanguageChooser(close)
+        }
+    }
+}
+
 /** Each language is written in its own script, so it can be found whatever is showing. */
 @Composable
 internal fun LanguageChooser(picked: () -> Unit) {
@@ -256,22 +274,6 @@ internal fun LanguageChooser(picked: () -> Unit) {
                 Text(o.name, Modifier.weight(1f), color = if (on) c.onPrimary else c.onSurface,
                     style = MaterialTheme.typography.titleLarge)
                 if (on) Icon(Icons.Rounded.Check, null, tint = c.onPrimary)
-            }
-        }
-    }
-}
-
-/** A globe in the corner, for anyone who would rather not start in English. */
-@Composable
-private fun LanguageButton() {
-    val ctx = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton({ open = true }) { Icon(ImageVector.vectorResource(R.drawable.ic_language), tr("Language")) }
-        DropdownMenu(open, { open = false }) {
-            Lang.options(ctx).forEach { o ->
-                DropdownMenuItem(text = { Text(o.name) }, onClick = { open = false; Lang.use(ctx, o.code) },
-                    trailingIcon = if (o.code == Lang.code) ({ Icon(Icons.Rounded.Check, null) }) else null)
             }
         }
     }
