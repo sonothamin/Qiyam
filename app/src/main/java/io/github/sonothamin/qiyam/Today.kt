@@ -124,7 +124,6 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
             day(city, hanafi, date.plusDays(1), calc))
     }
     val log = remember(date, version) { db.day(date) }
-    val jumuahRun = remember(date, version) { jumuahMissed(Record(db.all(), date)) }
     val c = MaterialTheme.colorScheme
     val moment = moment(before, today, after, now)
     val current = moment.current
@@ -143,10 +142,6 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Hero(now, today, log, forbidden, current, gapStart, upcoming, status, edit)
-            if (jumuahRun >= 2) {
-                Spacer(Modifier.height(16.dp))
-                JumuahWarning(jumuahRun)
-            }
             Spacer(Modifier.height(16.dp))
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PRAYERS.forEachIndexed { i, p ->

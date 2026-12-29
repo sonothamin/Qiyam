@@ -22,7 +22,8 @@ private const val PRAYED = "io.github.sonothamin.qiyam.PRAYED"
 private enum class Kind(val channel: String, val title: String, val about: String, val importance: Int) {
     START("start", "Prayer time", "When a prayer begins", NotificationManager.IMPORTANCE_HIGH),
     EARLY("early", "Heads-up", "Shortly before a prayer begins", NotificationManager.IMPORTANCE_DEFAULT),
-    ENDING("ending", "Not logged yet", "Before a prayer's time runs out", NotificationManager.IMPORTANCE_HIGH)
+    ENDING("ending", "Not logged yet", "Before a prayer's time runs out", NotificationManager.IMPORTANCE_HIGH),
+    JUMUAH("jumuah", "Jumu’ah warning", "Friday, after missed weeks", NotificationManager.IMPORTANCE_DEFAULT)
 }
 private class Event(val at: Long, val date: LocalDate, val prayer: Int, val kind: Kind, val start: String)
 
@@ -33,7 +34,11 @@ private fun events(cfg: Config): List<Event> {
     val clock = DateTimeFormatter.ofPattern("h:mm a")
     return (-1L..2L).flatMap { offset ->
         val d = day(city, cfg.hanafi, today.plusDays(offset), cfg.calc)
-        (0..4).filter { n.has(it) }.flatMap { i ->
+        // An hour before Friday's prayer; post() drops it unless weeks have been missed.
+        val friday = if (cfg.jumuah && d.date.dayOfWeek == java.time.DayOfWeek.FRIDAY) listOf(
+            Event(d.starts[1].minusHours(1).toInstant().toEpochMilli(), d.date, 1, Kind.JUMUAH,
+                d.starts[1].format(clock))) else emptyList()
+        friday + (0..4).filter { n.has(it) }.flatMap { i ->
             val start = d.starts[i].format(clock)
             fun event(at: java.time.ZonedDateTime, k: Kind) =
                 Event(at.toInstant().toEpochMilli(), d.date, i, k, start)
@@ -91,11 +96,25 @@ object Reminders {
     private fun post(ctx: Context, cfg: Config, e: Event) {
         if (e.kind == Kind.ENDING && Db.get(ctx).day(e.date)[e.prayer] != Status.NONE) return
         val manager = ctx.getSystemService(NotificationManager::class.java)
+        if (e.kind == Kind.JUMUAH) {
+            val missed = jumuahMissed(Record(Db.get(ctx).all(), e.date))
+            if (missed < 2) return
+            val insights = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java)
+                .putExtra("insights", true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            manager.notify(10, Notification.Builder(ctx, e.kind.channel)
+                .setSmallIcon(Icon.createWithResource(ctx, R.drawable.ic_notify))
+                .setContentTitle("Jumu’ah at ${e.start}").setContentText("You missed the last $missed")
+                .setContentIntent(insights).setAutoCancel(true).build())
+            return
+        }
         val name = prayerName(e.prayer, e.date)
         val title = when (e.kind) {
             Kind.EARLY -> "$name in ${cfg.notify.early} min"
             Kind.START -> "$name time"
             Kind.ENDING -> "$name ends in ${cfg.notify.ending} min"
+            Kind.JUMUAH -> return
         }
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)

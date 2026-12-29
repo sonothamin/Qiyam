@@ -34,6 +34,14 @@ class MainActivity : ComponentActivity() {
     // Bumped on return, as the log may have changed from a notification.
     private var resumes by mutableIntStateOf(0)
 
+    // Set by the Friday notification.
+    private var openInsights by mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("insights", false)) openInsights = true
+    }
+
     override fun onResume() {
         super.onResume()
         resumes++
@@ -45,6 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Reminders.register(this)
+        if (savedInstanceState == null) openInsights = intent.getBooleanExtra("insights", false)
         val prefs = prefs()
         val db = Db.get(this)
         setContent {
@@ -74,6 +83,7 @@ class MainActivity : ComponentActivity() {
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
                 BackHandler(tab != 0) { tab = 0 }
+                LaunchedEffect(openInsights) { if (openInsights) tab = 1 }
                 Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
                     if (cfg.name != null && cfg.place != null) NavigationBar {
                         listOf("Home" to Icons.Rounded.Home, "Calendar" to Icons.Rounded.DateRange,
@@ -89,7 +99,9 @@ class MainActivity : ComponentActivity() {
                         if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
                             0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit)
-                            1 -> CalendarScreen(cfg, db, version + resumes, edit) { d, p, s -> db.set(d, p, s); version++ }
+                            1 -> CalendarScreen(cfg, db, version + resumes, edit,
+                                set = { d, p, s -> db.set(d, p, s); version++ },
+                                showInsights = openInsights, shown = { openInsights = false })
                             2 -> Qibla(cfg.here ?: place)
                             else -> Settings(cfg, ::save, db) { version++ }
                         }

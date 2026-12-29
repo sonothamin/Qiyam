@@ -39,7 +39,8 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
-                   set: (LocalDate, Int, Status) -> Unit) {
+                   set: (LocalDate, Int, Status) -> Unit,
+                   showInsights: Boolean, shown: () -> Unit) {
     val all = remember(version) { db.all() }
     // Dates follow the chosen time zone, as Home does.
     val city = cfg.here
@@ -59,6 +60,8 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     val owed = remember(record) { record.days(record.first ?: today)
         .flatMap { d -> (0..4).filter { record.at(d, it) == Status.MISSED }.map { d to it } } }
     var makeUp by rememberSaveable { mutableStateOf(false) }
+    // Opened from the Friday notification.
+    LaunchedEffect(showInsights) { if (showInsights) { view = 1; makeUp = false; shown() } }
     if (makeUp) return MakeUp(owed, db, set) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
@@ -66,7 +69,10 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Segments(listOf("Month", "Insights"), view) { view = it }
-            if (view == 1) Insights(record) else {
+            if (view == 1) {
+                JumuahNotice(record)
+                Insights(record)
+            } else {
             Card(shape = MaterialTheme.shapes.extraLarge) {
                 Column(Modifier.padding(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
