@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -97,7 +100,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                             .padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
                     }
                     NAME -> {
-                        Say("What should we call you?")
+                        Say("What’s your name?")
                         NameField(name, { name = it.take(30) }, ::next)
                     }
                     PLACE -> {
@@ -121,10 +124,14 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
                     ASR -> {
-                        Say("And when do you pray Asr?")
+                        Say("When is Asr?")
                         AsrChooser(draft) { draft = draft.copy(hanafi = it) }
-                        Aside("Times use ${methodLabel(draft.calc, draft.place)}.")
-                        TextButton({ method = true }) { Text("Use a different method") }
+                        // The method in one chip; tapping it opens the list.
+                        AssistChip({ method = true }, modifier = Modifier.align(Alignment.CenterHorizontally),
+                            label = { Text(if (draft.calc.method < 0) "Method: Auto"
+                                else methodLabel(draft.calc, draft.place), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Icon(Icons.Rounded.Settings, null, Modifier.size(18.dp)) },
+                            trailingIcon = { Icon(Icons.Rounded.KeyboardArrowDown, "Change", Modifier.size(18.dp)) })
                     }
                     REMIND -> {
                         Say("Shall I remind you?")
@@ -173,7 +180,7 @@ internal fun firstName(full: String): String {
 }
 
 @Composable
-private fun Say(text: String) = Text(text, style = MaterialTheme.typography.displaySmall.copy(fontFamily = Kufi))
+private fun Say(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi))
 
 @Composable
 private fun Aside(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge,
