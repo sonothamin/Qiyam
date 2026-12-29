@@ -15,7 +15,6 @@ import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 
 private const val TICK = "io.github.sonothamin.qiyam.TICK"
-private val NAMES = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
 
 open class PrayerWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.refresh(ctx)
@@ -79,7 +78,7 @@ object Widgets {
                 DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " AH")
             v.setTextViewText(R.id.place, city.name)
             v.setTextViewText(R.id.name, prayerName(prayer, (current ?: m.next).date))
-            v.setTextViewText(R.id.arabic, if (jumuah(prayer, (current ?: m.next).date)) "الجمعة" else NAMES[prayer])
+            v.setTextViewText(R.id.arabic, arabicName(prayer, (current ?: m.next).date))
             v.setViewVisibility(R.id.state, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.caution, if (forbidden == null) View.GONE else View.VISIBLE)
             v.setTextViewText(R.id.state, if (current != null) "now" else "coming up")

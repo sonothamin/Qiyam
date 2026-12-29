@@ -13,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -30,12 +29,15 @@ val Kufi = FontFamily(Font(R.font.reem_kufi))
 private val ArabicKufi = FontFamily(Font(R.font.noto_kufi_arabic_bold, FontWeight.Bold))
 private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
 
+fun arabicName(prayer: Int, date: java.time.LocalDate?) =
+    if (date != null && jumuah(prayer, date)) "الجمعة" else ARABIC[prayer]
+
 /** The prayer's name in Kufic, faint enough to read as part of the surface. */
 @Composable
 fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null,
               color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)) =
     // Decoration: the name is already there in text, so screen readers skip it.
-    Text(if (date != null && jumuah(prayer, date)) "الجمعة" else ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
+    Text(arabicName(prayer, date), modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
         fontSize = size.sp, color = color,
         textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 

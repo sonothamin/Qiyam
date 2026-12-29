@@ -12,9 +12,8 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
-enum class Status(val label: String, val mark: String) {
-    NONE("Log", "○"), PRAYED("Prayed", "✓"), QADHA("Qadha", "↺"),
-    MISSED("Missed", "✕"), EXCUSED("Excused", "–")
+enum class Status(val label: String) {
+    NONE("Log"), PRAYED("Prayed"), QADHA("Qadha"), MISSED("Missed"), EXCUSED("Excused")
 }
 
 val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -142,10 +141,6 @@ class Db(context: Context) : SQLiteOpenHelper(context, "qiyam.db", null, 1) {
         }
         return out
     }
-
-    fun missed(): Int = readableDatabase.rawQuery(
-        "SELECT COUNT(*) FROM log WHERE status='MISSED'", null)
-        .use { it.moveToFirst(); it.getInt(0) }
 
     /** Writes many entries at once, replacing any for the same day and prayer. */
     fun restore(entries: List<Triple<LocalDate, Int, Status>>) {
