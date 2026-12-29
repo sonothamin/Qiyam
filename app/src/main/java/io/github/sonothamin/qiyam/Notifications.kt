@@ -1,6 +1,9 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.core.net.toUri
 import android.Manifest
 import android.app.NotificationManager
@@ -38,14 +41,22 @@ fun rememberNotifyPermission(granted: () -> Unit, denied: () -> Unit): () -> Uni
     }
 }
 
-/** A chip per prayer; the selected ones ring. */
+/** An arched niche per prayer, with its sky and Arabic name; the lit ones ring. */
 @Composable
 fun PrayerChips(notify: Notify, change: (Notify) -> Unit) =
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val c = MaterialTheme.colorScheme
         PRAYERS.forEachIndexed { i, name ->
             val on = notify.has(i)
-            FilterChip(on, { change(notify.toggle(i)) }, { Text(name) },
-                leadingIcon = if (on) ({ Icon(Icons.Rounded.Check, null) }) else null)
+            val fg = if (on) c.onPrimary else c.onSurfaceVariant
+            Column(Modifier.weight(1f).clip(Mihrab).background(if (on) c.primary else c.surfaceContainerHighest)
+                .toggleable(on, role = Role.Checkbox) { change(notify.toggle(i)) }
+                .padding(top = 28.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SkyGlyph(Sky.entries[i], fg, Modifier.size(28.dp))
+                KuficName(i, 12, color = fg)
+                Text(name, color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
         }
     }
 

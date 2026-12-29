@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
@@ -151,7 +152,12 @@ private fun MakeUp(owed: List<Pair<LocalDate, Int>>, edit: (LocalDate, Int) -> U
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize()) {
         Page("To make up", back)
-        if (owed.isEmpty()) Text("All caught up.", Modifier.padding(24.dp), style = MaterialTheme.typography.titleLarge)
+        if (owed.isEmpty()) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+            Box(Modifier.size(128.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
+                Icon(Icons.Rounded.Check, null, Modifier.size(56.dp), tint = c.onPrimaryContainer)
+            }
+            Text("All caught up", Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
+        }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             owed.groupBy { it.first }.forEach { (date, list) ->
                 item(key = date.toString()) {
