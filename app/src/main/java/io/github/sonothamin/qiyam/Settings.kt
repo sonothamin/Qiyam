@@ -112,7 +112,7 @@ private fun NameRow(name: String, change: (String) -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { done() }))
             LaunchedEffect(Unit) { focus.requestFocus() }
-        } else Text(name.ifEmpty { tr("Add your name") }, Modifier.weight(1f).clickable { edit() }, style = style)
+        } else Text(name.ifEmpty { tr("Add your name") }, Modifier.weight(1f), style = style)
         FilledTonalIconButton({ if (editing) done() else edit() }) {
             if (editing) Icon(Icons.Rounded.Check, tr("Save")) else Icon(Icons.Rounded.Edit, tr("Edit name"))
         }
