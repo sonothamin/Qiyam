@@ -11,8 +11,6 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import java.time.*
-import java.time.chrono.HijrahDate
-import java.time.format.DateTimeFormatter
 
 private const val TICK = "io.github.sonothamin.qiyam.TICK"
 
@@ -25,13 +23,15 @@ open class PrayerWidget : AppWidgetProvider() {
 }
 
 class SmallPrayerWidget : PrayerWidget()
+class RowPrayerWidget : PrayerWidget()
 
 object Widgets {
     /** Redraws every placed widget and books the next redraw. */
     fun refresh(ctx: Context) {
         val manager = AppWidgetManager.getInstance(ctx)
         val placed = listOf(PrayerWidget::class.java to R.layout.widget_prayer,
-            SmallPrayerWidget::class.java to R.layout.widget_prayer_small)
+            SmallPrayerWidget::class.java to R.layout.widget_prayer_small,
+            RowPrayerWidget::class.java to R.layout.widget_prayer_row)
             .map { (type, layout) -> manager.getAppWidgetIds(ComponentName(ctx, type)) to layout }
             .filter { it.first.isNotEmpty() }
         val alarms = ctx.getSystemService(AlarmManager::class.java)
@@ -67,28 +67,27 @@ object Widgets {
         val length = Duration.between(from, to).seconds.coerceAtLeast(1)
         val done = (Duration.between(from, now).seconds * 1000 / length).toInt().coerceIn(0, 1000)
         val running = forbidden != null || current != null
-        val next = "${prayerName(m.next.prayer, m.next.date)}  ${m.next.start.clock()}"
+        // The time is left out when it is the one the current waqt ends at.
+        val following = prayerName(m.next.prayer, m.next.date)
+        val next = if (running && m.next.start == to) "Then $following" else "$following  ${m.next.start.clock()}"
 
         placed.forEach { (ids, layout) ->
             val v = RemoteViews(ctx.packageName, layout)
             v.setOnClickPendingIntent(R.id.root, open)
             v.setViewVisibility(R.id.content, View.VISIBLE)
             v.setViewVisibility(R.id.empty, View.GONE)
-            v.setTextViewText(R.id.hijri,
-                DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " AH")
-            v.setTextViewText(R.id.place, city.name)
             v.setTextViewText(R.id.name, prayerName(prayer, (current ?: m.next).date))
             v.setTextViewText(R.id.arabic, arabicName(prayer, (current ?: m.next).date))
+            v.setViewVisibility(R.id.name, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.state, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.caution, if (forbidden == null) View.GONE else View.VISIBLE)
             v.setTextViewText(R.id.state, if (current != null) "now" else "coming up")
-            v.setTextViewText(R.id.caution, "forbidden · ${forbidden?.label.orEmpty()}")
+            v.setTextViewText(R.id.caution, "Forbidden · ${forbidden?.label.orEmpty()}")
             val base = SystemClock.elapsedRealtime() + Duration.between(now, to).toMillis()
             v.setChronometer(R.id.left, base, if (running) "%s left" else "in %s", true)
             v.setChronometerCountDown(R.id.left, true)
             v.setProgressBar(R.id.progress, 1000, done, false)
-            v.setTextViewText(R.id.from, from.clock())
-            v.setTextViewText(R.id.to, to.clock())
+            v.setTextViewText(R.id.to, "${if (running) "Until" else "At"} ${to.clock()}")
             v.setTextViewText(R.id.next, next)
             manager.updateAppWidget(ids, v)
         }
