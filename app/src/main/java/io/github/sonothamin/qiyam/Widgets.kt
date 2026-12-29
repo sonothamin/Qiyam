@@ -102,6 +102,7 @@ object Widgets {
             v.setViewVisibility(R.id.content, View.VISIBLE)
             v.setViewVisibility(R.id.empty, View.GONE)
             v.setTextViewText(R.id.name, prayerName(prayer, (current ?: m.next).date))
+            v.setTextViewText(R.id.arabic, arabicName(prayer, (current ?: m.next).date))
             v.setViewVisibility(R.id.name, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.state, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.caution, if (forbidden == null) View.GONE else View.VISIBLE)
@@ -129,13 +130,6 @@ object Widgets {
                 v.setTextViewText(R.id.date,
                     DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)))
                 strip(ctx, v, of(date), prayer, m.next)
-            }
-            if (layout == R.layout.widget_prayer_row) {
-                // The arch has a column to itself, framing the name in Kufi.
-                val arabic = arabicName(prayer, (current ?: m.next).date)
-                v.setImageViewBitmap(R.id.arch, widgetArch)
-                v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabic))
-                v.setContentDescription(R.id.kufi, arabic)
             }
             manager.updateAppWidget(ids, v)
         }
