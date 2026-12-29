@@ -35,13 +35,13 @@ private fun grain(ink: Color): Brush {
     return ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
 }
 
-/** One fleck of glitter, on the same drawing as the arch. It flashes [beats] times a loop. */
+/** One fleck of glitter, on the same drawing as the arch. It swells and fades [beats] times a loop. */
 private class Speck(val x: Float, val y: Float, val radius: Float, val beats: Int, val offset: Float)
 
 private val specks = java.util.Random(11).let { r ->
-    List(220) {
+    List(80) {
         Speck(181 + r.nextFloat() * 890, 394 + r.nextFloat() * 750, 1.5f + r.nextFloat() * 2.5f,
-            2 + r.nextInt(4), r.nextFloat() * 2 * PI.toFloat())
+            4 + r.nextInt(4), r.nextFloat() * 2 * PI.toFloat())
     }
 }
 
@@ -57,7 +57,7 @@ fun Modifier.arch(inCard: Boolean = false, glitter: Boolean = false): Modifier {
     val grain = remember(ink) { grain(ink) }
     // Read only while drawing, so a twinkle never recomposes the screen.
     val phase = if (glitter) rememberInfiniteTransition(label = "glitter").animateFloat(
-        0f, 2 * PI.toFloat(), infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "phase") else null
+        0f, 2 * PI.toFloat(), infiniteRepeatable(tween(48_000, easing = LinearEasing)), label = "phase") else null
     return drawBehind {
         val u = if (inCard) size.height / 620f else size.width / 843f
         // In a card, the apex (626, 394) is moved to the right-hand side, just below the top.
@@ -80,12 +80,12 @@ fun Modifier.arch(inCard: Boolean = false, glitter: Boolean = false): Modifier {
             drawPath(path, grain)
             if (phase != null) clipPath(path) {
                 specks.forEach {
-                    // A high power keeps each flash short, so only a few are lit at once.
-                    val lit = sin(phase.value * it.beats + it.offset).coerceAtLeast(0f).pow(8)
+                    // A wave with no hard edge: each speck takes 7 to 12 seconds to swell and fade.
+                    val lit = ((1 + sin(phase.value * it.beats + it.offset)) / 2).pow(3)
                     val fade = ((1150 - it.y) / 750).coerceIn(0f, 1f)
                     val centre = Offset(it.x * u, it.y * u)
-                    drawCircle(ink, it.radius * u * 3, centre, alpha = lit * fade * .08f)
-                    drawCircle(ink, it.radius * u, centre, alpha = lit * fade * .7f)
+                    drawCircle(ink, it.radius * u * 3, centre, alpha = lit * fade * .06f)
+                    drawCircle(ink, it.radius * u, centre, alpha = lit * fade * .45f)
                 }
             }
             drawPath(path, ink, alpha = .16f, style = Stroke(21 * u))
