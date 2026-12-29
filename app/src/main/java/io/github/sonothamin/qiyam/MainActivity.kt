@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Reminders.register(this)
         val prefs = prefs()
-        val db = Db(applicationContext)
+        val db = Db.get(this)
         setContent {
             var cfg by remember { mutableStateOf(prefs.config()) }
             fun save(n: Config) {
@@ -98,16 +98,18 @@ class MainActivity : ComponentActivity() {
                 editing?.let { (date, i) ->
                     val view = LocalView.current
                     val logged = db.day(date)[i]
-                    fun log(s: Status) {
-                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                        db.set(date, i, s); version++; editing = null
-                    }
                     // While the waqt is running there is nothing yet to miss or make up.
                     val running = cfg.here?.let { city ->
                         val d = day(city, cfg.hanafi, date, cfg.calc)
                         val now = ZonedDateTime.now(ZoneId.of(city.zone))
                         !now.isBefore(d.starts[i]) && now.isBefore(d.ends[i])
                     } == true
+                    fun log(s: Status) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        db.set(date, i, s); version++; editing = null
+                        // The reminder for the running prayer has been answered.
+                        if (running && s != Status.NONE) getSystemService(android.app.NotificationManager::class.java).cancel(i)
+                    }
                     val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1)
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {

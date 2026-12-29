@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,18 +41,19 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     val city = cfg.here
     val now = ZonedDateTime.now(city?.let { ZoneId.of(it.zone) } ?: ZoneId.systemDefault())
     val today = now.toLocalDate()
-    var month by remember { mutableStateOf(YearMonth.from(today)) }
-    var picked by remember { mutableStateOf(today) }
+    var month by rememberSaveable { mutableStateOf(YearMonth.from(today)) }
+    var picked by rememberSaveable { mutableStateOf(today) }
     val c = MaterialTheme.colorScheme
 
     val yesterday = today.minusDays(1)
     val lastIsha = city?.let { day(it, cfg.hanafi, yesterday, cfg.calc).ends[4] }
-    val record = Record(all, today, yesterday.takeIf { lastIsha != null && now.isBefore(lastIsha) })
+    val running = yesterday.takeIf { lastIsha != null && now.isBefore(lastIsha) }
+    val record = remember(all, today, running) { Record(all, today, running) }
     var view by rememberSaveable { mutableIntStateOf(0) }
 
     // Oldest first, the order to make them up in. Includes past prayers never logged.
-    val owed = record.days(record.first ?: today)
-        .flatMap { d -> (0..4).filter { record.at(d, it) == Status.MISSED }.map { d to it } }
+    val owed = remember(record) { record.days(record.first ?: today)
+        .flatMap { d -> (0..4).filter { record.at(d, it) == Status.MISSED }.map { d to it } } }
     var makeUp by rememberSaveable { mutableStateOf(false) }
     if (makeUp) return MakeUp(owed, edit) { makeUp = false }
 
@@ -90,6 +93,10 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                         Box(Modifier.fillMaxSize().clip(CircleShape)
                                             .background(if (d == picked) c.primaryContainer else Color.Transparent)
                                             .clickable(enabled = d <= today) { picked = d }
+                                            // The ring is colour only, so say it too.
+                                            .semantics { contentDescription = (0..4).joinToString(
+                                                prefix = "${d.dayOfMonth}: ") { p -> val s = record.at(d, p)
+                                                "${PRAYERS[p]} ${if (s == Status.NONE) "not logged" else s.label}" } }
                                             .drawBehind {
                                                 val w = 3.dp.toPx()
                                                 repeat(5) { i ->
@@ -157,8 +164,8 @@ private fun MakeUp(owed: List<Pair<LocalDate, Int>>, edit: (LocalDate, Int) -> U
                         .clickable { edit(d, i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         StatusBadge(Status.MISSED, 40)
-                        Text(PRAYERS[i], Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                        KuficName(i, 24)
+                        Text(prayerName(i, d), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        KuficName(i, 24, date = d)
                     }
                 }
             }

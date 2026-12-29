@@ -114,7 +114,16 @@ fun moment(before: Day, today: Day, after: Day, now: ZonedDateTime): Moment {
         today.forbidden.firstOrNull { now in it })
 }
 
-class Db(context: Context) : SQLiteOpenHelper(context, "qiyam.db", null, 1) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "qiyam.db", null, 1) {
+    companion object {
+        @Volatile private var instance: Db? = null
+
+        /** One connection for the whole process, shared by the screens and the receiver. */
+        fun get(context: Context): Db = instance ?: synchronized(this) {
+            instance ?: Db(context.applicationContext).also { instance = it }
+        }
+    }
+
     override fun onCreate(db: SQLiteDatabase) = db.execSQL(
         "CREATE TABLE log(day TEXT, prayer INTEGER, status TEXT, PRIMARY KEY(day, prayer))")
 

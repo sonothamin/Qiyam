@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -82,9 +84,11 @@ fun Choice(title: String, line: String, selected: Boolean, pick: () -> Unit) {
 fun Stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit, step: Int = 1) =
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        FilledTonalIconButton({ set((value - step).coerceIn(range)) }, enabled = value > range.first) { Text("−") }
+        FilledTonalIconButton({ set((value - step).coerceIn(range)) }, enabled = value > range.first,
+            modifier = Modifier.semantics { contentDescription = "Decrease $label" }) { Text("−") }
         Text("$value", Modifier.widthIn(min = 40.dp).padding(horizontal = 8.dp))
-        FilledTonalIconButton({ set((value + step).coerceIn(range)) }, enabled = value < range.last) { Text("+") }
+        FilledTonalIconButton({ set((value + step).coerceIn(range)) }, enabled = value < range.last,
+            modifier = Modifier.semantics { contentDescription = "Increase $label" }) { Text("+") }
     }
 
 @Composable

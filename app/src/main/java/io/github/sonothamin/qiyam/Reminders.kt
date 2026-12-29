@@ -89,7 +89,7 @@ object Reminders {
     }
 
     private fun post(ctx: Context, cfg: Config, e: Event) {
-        if (e.kind == Kind.ENDING && Db(ctx).use { it.day(e.date)[e.prayer] } != Status.NONE) return
+        if (e.kind == Kind.ENDING && Db.get(ctx).day(e.date)[e.prayer] != Status.NONE) return
         val manager = ctx.getSystemService(NotificationManager::class.java)
         val name = prayerName(e.prayer, e.date)
         val title = when (e.kind) {
@@ -123,7 +123,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 val date = intent.getStringExtra("date") ?: return
                 val prayer = intent.getIntExtra("prayer", -1)
                 if (prayer !in 0..4) return
-                Db(ctx).use { it.set(LocalDate.parse(date), prayer, Status.PRAYED) }
+                Db.get(ctx).set(LocalDate.parse(date), prayer, Status.PRAYED)
                 ctx.getSystemService(NotificationManager::class.java).cancel(prayer)
             }
             else -> {

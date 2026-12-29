@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.*
@@ -108,7 +111,13 @@ private fun Band(f: Forbidden, active: Boolean) {
 @Composable
 fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
     var now by remember(city) { mutableStateOf(ZonedDateTime.now(ZoneId.of(city.zone))) }
-    LaunchedEffect(city) { while (true) { delay(10_000); now = ZonedDateTime.now(ZoneId.of(city.zone)) } }
+    // The clock ticks only while the screen is visible, and catches up at once on return.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(city, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) { now = ZonedDateTime.now(ZoneId.of(city.zone)); delay(10_000) }
+        }
+    }
     val date = now.toLocalDate()
     val (before, today, after) = remember(date, city, hanafi, calc) {
         Triple(day(city, hanafi, date.minusDays(1), calc), day(city, hanafi, date, calc),

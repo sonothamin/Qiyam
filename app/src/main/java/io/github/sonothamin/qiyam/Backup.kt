@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -85,8 +88,11 @@ private fun read(ctx: Context, uri: Uri): Backup = ctx.contentResolver.openInput
 @Composable
 fun rememberImport(found: (Backup?) -> Unit): () -> Unit {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) found(runCatching { read(ctx, uri) }.getOrNull())
+        if (uri != null) scope.launch {
+            found(withContext(Dispatchers.IO) { runCatching { read(ctx, uri) }.getOrNull() })
+        }
     }
     return { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
 }
@@ -97,11 +103,16 @@ fun BackupGroup(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Uni
     fun say(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
     var pending by remember { mutableStateOf<Backup?>(null) }
     var settingsToo by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) say(runCatching {
-            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(export(db, cfg).toByteArray()) }
-            "Exported"
-        }.getOrDefault("Could not write that file"))
+        if (uri != null) scope.launch {
+            say(withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(export(db, cfg).toByteArray()) }
+                    "Exported"
+                }.getOrDefault("Could not write that file")
+            })
+        }
     }
     val choose = rememberImport {
         pending = it
