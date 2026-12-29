@@ -95,14 +95,25 @@ fun Stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit, step
             modifier = Modifier.semantics { contentDescription = tr("Increase {0}", label) }) { Text("+") }
     }
 
+/** One choice of a few: a rounded track with the chosen one filled in. No outlines, so it mirrors cleanly. */
 @Composable
-fun Segments(options: List<String>, selected: Int, pick: (Int) -> Unit) =
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+fun Segments(options: List<String>, selected: Int, pick: (Int) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clip(CircleShape).background(c.surfaceContainerHighest).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEachIndexed { i, label ->
-            SegmentedButton(i == selected, { pick(i) }, SegmentedButtonDefaults.itemShape(i, options.size),
-                icon = {}) { Text(label, maxLines = 1) }
+            val on = i == selected
+            Box(Modifier.weight(1f).height(44.dp).clip(CircleShape)
+                .background(if (on) c.primary else Color.Transparent)
+                .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { pick(i) },
+                Alignment.Center) {
+                Text(label, color = if (on) c.onPrimary else c.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
     }
+}
 
 /** A titled block on a rounded surface. */
 @Composable
