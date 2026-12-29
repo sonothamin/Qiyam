@@ -14,12 +14,12 @@
 
 | | |
 |---|---|
-| 🕌 **Times** | Worked out on your phone, with forbidden times and a choice of methods |
-| ✅ **Tracking** | Log each prayer, see your calendar and stats, make up missed ones |
-| 🔔 **Reminders** | At the start, ahead of it, or before time runs out; a Friday warning after missed Jumu’ahs |
-| 🧭 **Qibla** | A compass toward Makkah |
-| 🧩 **Widgets** | 2×2, 4×1 and 4×2 |
-| 💾 **Backup** | Import and export as JSON |
+| **Times** | Worked out on your phone, with forbidden times and a choice of methods |
+| **Tracking** | Log each prayer, see your calendar and stats, make up missed ones |
+| **Reminders** | At the start, ahead of it, or before time runs out; a Friday warning after missed Jumu’ahs |
+| **Qibla** | A compass toward Makkah |
+| **Widgets** | 2×2, 4×1 and 4×2 |
+| **Backup** | Import and export as JSON |
 
 Searching for a place and using the map need a connection.
 
