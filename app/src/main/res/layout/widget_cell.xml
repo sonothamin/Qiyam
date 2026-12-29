@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+    android:orientation="vertical" android:gravity="center" >
+    <TextView android:id="@+id/cellName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Asr" android:textSize="10sp" android:textColor="@color/w_muted" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+    <TextView android:id="@+id/cellTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3:39" android:textSize="13sp" android:textColor="@color/w_fg" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textStyle="bold" android:layout_marginTop="4dp"/>
+</LinearLayout>

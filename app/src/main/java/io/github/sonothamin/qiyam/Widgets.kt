@@ -32,6 +32,25 @@ object Widgets {
     private fun span(from: ZonedDateTime, to: ZonedDateTime) =
         DateTimeFormatter.ofPattern("h:mm").let { "${from.format(it)} – ${to.format(it)}" }
 
+    /** The day's times with sunrise, marking the prayer the widget is showing. */
+    private fun strip(ctx: Context, v: RemoteViews, today: Day, shown: Int, next: Window) {
+        val short = DateTimeFormatter.ofPattern("h:mm")
+        v.removeAllViews(R.id.strip)
+        fun cell(name: String, time: ZonedDateTime, on: Boolean) {
+            val c = RemoteViews(ctx.packageName, if (on) R.layout.widget_cell_on else R.layout.widget_cell)
+            c.setTextViewText(R.id.cellName, name)
+            c.setTextViewText(R.id.cellTime, time.format(short))
+            v.addView(R.id.strip, c)
+        }
+        for (i in 0..4) {
+            // Once today's prayers are over, Fajr is tomorrow's.
+            val tomorrow = i == next.prayer && next.date.isAfter(today.date)
+            cell(prayerName(i, if (tomorrow) next.date else today.date),
+                if (tomorrow) next.start else today.starts[i], i == shown)
+            if (i == 0) cell("Sunrise", today.sunrise, false)
+        }
+    }
+
     /** Redraws every placed widget and books the next redraw. */
     fun refresh(ctx: Context) {
         val manager = AppWidgetManager.getInstance(ctx)
@@ -102,6 +121,16 @@ object Widgets {
             v.setTextViewText(R.id.nextSpan, span(m.next.start, m.next.end))
             v.setTextViewText(R.id.date,
                 DateTimeFormatter.ofPattern("d MMMM").format(HijrahDate.from(date)) + " · " + city.name)
+            if (layout == R.layout.widget_prayer) {
+                val on = (current ?: m.next).date
+                v.setImageViewBitmap(R.id.arch, widgetArch)
+                v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabicName(prayer, on)))
+                v.setContentDescription(R.id.kufi, arabicName(prayer, on))
+                v.setTextViewText(R.id.city, city.name)
+                v.setTextViewText(R.id.date,
+                    DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)))
+                strip(ctx, v, of(date), prayer, m.next)
+            }
             manager.updateAppWidget(ids, v)
         }
 
