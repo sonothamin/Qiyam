@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qiyam · prayer tracker for Android</title>
+<meta name="description" content="A free and open source prayer tracker for Android, with prayer times, reminders, logging and widgets.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="art/icon.svg">
+<style>
+@font-face{font-family:Kufi;src:url(app/src/main/res/font/reem_kufi.ttf);font-display:swap}
+@font-face{font-family:ArabicKufi;src:url(app/src/main/res/font/noto_kufi_arabic_bold.ttf);font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--bg:#f7f9f8;--fg:#191c1b;--muted:#4a5250;--tile:#e6ecea;--accent:#006a60;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--fg:#e4e4e4;--muted:#b8bfbd;--tile:#202221;--accent:#82d5c8;--on:#003731}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:1.0625rem/1.55 system-ui,sans-serif;min-height:100vh;min-height:100dvh;display:flex;align-items:flex-end;overflow-x:hidden}
+.arch{position:fixed;top:0;right:0;width:100%;height:62%;pointer-events:none;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+main{position:relative;width:100%;max-width:34rem;padding:42vh 1.75rem calc(2rem + env(safe-area-inset-bottom))}
+h1{font:400 clamp(2.75rem,12vw,4.5rem)/1.1 Kufi,sans-serif;color:var(--accent)}
+p{margin-top:.75rem;max-width:26rem}
+ul{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;padding:0;margin:1.5rem 0;list-style:none;text-align:center}
+li{background:var(--tile);border-radius:1rem;padding:.75rem .1rem;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i)*.14s + .3s)}
+li b{display:block;font:700 .95rem/1.8 ArabicKufi,sans-serif;color:var(--accent)}
+li span{font-size:.72rem;color:var(--muted)}
+@keyframes pop{from{opacity:.25;transform:scale(.88)}}
+.go{display:block;text-align:center;background:var(--accent);color:var(--on);border-radius:99px;padding:1rem;font-weight:600;text-decoration:none}
+nav{display:flex;justify-content:center;gap:1.5rem;margin-top:1rem;font-size:.9rem}
+nav a{color:var(--muted)}
+a:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+@media (min-width:52rem){
+ body{align-items:center}
+ main{padding:3rem 0 3rem 8vw;max-width:calc(8vw + 30rem)}
+ .arch{width:50%;height:100%;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){li{animation:none}}
+</style>
+</head>
+<body>
+<svg class="arch" viewBox="150 370 950 850" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+ <path d="M181 1220V890C181 800 248 722 328 710C328 570 470 505 540 462C575 440 600 419 626 394C652 419 677 440 712 462C782 505 924 570 924 710C1004 722 1071 800 1071 890V1220" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".16" stroke-width="21"/>
+</svg>
+<main>
+ <h1>Meet Qiyam.</h1>
+ <p>It reminds you when it’s time to pray and helps you keep track of your prayers. Free and open source.</p>
+ <ul aria-label="The five daily prayers">
+  <li style="--i:0"><b lang="ar">الفجر</b><span>Fajr</span></li>
+  <li style="--i:1"><b lang="ar">الظهر</b><span>Dhuhr</span></li>
+  <li style="--i:2"><b lang="ar">العصر</b><span>Asr</span></li>
+  <li style="--i:3"><b lang="ar">المغرب</b><span>Maghrib</span></li>
+  <li style="--i:4"><b lang="ar">العشاء</b><span>Isha</span></li>
+ </ul>
+ <a class="go" href="https://github.com/sonothamin/Qiyam/actions">Get it for Android</a>
+ <nav><a href="https://github.com/sonothamin/Qiyam">Source</a><a href="https://github.com/sonothamin/Qiyam/blob/main/LICENSE">GPL-3.0</a></nav>
+</main>
+</body>
+</html>
