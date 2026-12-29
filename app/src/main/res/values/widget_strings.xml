@@ -3,6 +3,10 @@
     <string name="widget_prayer_small">Current prayer, time left and what comes next</string>
     <string name="widget_prayer_row">One line: current prayer, time left and next prayer</string>
     <string name="widget_text_until" translatable="false">Until 5:20 PM</string>
+    <string name="widget_mark" translatable="false">۞</string>
+    <string name="widget_text_date" translatable="false">20 Rajab · Dhaka</string>
+    <string name="widget_text_span" translatable="false">3:39 – 5:20</string>
+    <string name="widget_text_maghrib" translatable="false">Maghrib</string>
     <string name="widget_text_arabic" translatable="false">العصر</string>
     <string name="widget_text_asr" translatable="false">Asr</string>
     <string name="widget_text_now">now</string>

@@ -11,6 +11,8 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import java.time.*
+import java.time.chrono.HijrahDate
+import java.time.format.DateTimeFormatter
 
 private const val TICK = "io.github.sonothamin.qiyam.TICK"
 
@@ -26,6 +28,10 @@ class SmallPrayerWidget : PrayerWidget()
 class RowPrayerWidget : PrayerWidget()
 
 object Widgets {
+    /** Short hours, without am or pm, so two fit on a line. */
+    private fun span(from: ZonedDateTime, to: ZonedDateTime) =
+        DateTimeFormatter.ofPattern("h:mm").let { "${from.format(it)} – ${to.format(it)}" }
+
     /** Redraws every placed widget and books the next redraw. */
     fun refresh(ctx: Context) {
         val manager = AppWidgetManager.getInstance(ctx)
@@ -89,6 +95,13 @@ object Widgets {
             v.setProgressBar(R.id.progress, 1000, done, false)
             v.setTextViewText(R.id.to, "${if (running) "Until" else "At"} ${to.clock()}")
             v.setTextViewText(R.id.next, next)
+            // The 4x1 lists what is on and what follows, with their hours.
+            v.setViewVisibility(R.id.nowRow, if (running) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.span, span(from, to))
+            v.setTextViewText(R.id.nextName, following)
+            v.setTextViewText(R.id.nextSpan, span(m.next.start, m.next.end))
+            v.setTextViewText(R.id.date,
+                DateTimeFormatter.ofPattern("d MMMM").format(HijrahDate.from(date)) + " · " + city.name)
             manager.updateAppWidget(ids, v)
         }
 
