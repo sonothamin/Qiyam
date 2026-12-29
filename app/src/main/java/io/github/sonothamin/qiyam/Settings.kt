@@ -36,9 +36,11 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
             Tile(Icons.Rounded.Notifications, "Notifications", if (cfg.notify.on) "On" else "Off") { page = "notify" }
             BackupGroup(cfg, save, db, imported)
             Block("Friday noon prayer") {
-                Segments(listOf("Jumu’ah", "Dhuhr (women)"), if (cfg.jumuah) 0 else 1) {
+                Segments(listOf("Jumu’ah", "Dhuhr"), if (cfg.jumuah) 0 else 1) {
                     save(cfg.copy(jumuah = it == 0))
                 }
+                Text("Jumu’ah is not obligatory for women.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Block("Theme") {
                 Segments(listOf("System", "Light", "Dark"), cfg.theme) { save(cfg.copy(theme = it)) }
