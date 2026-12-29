@@ -66,7 +66,7 @@ fun Modifier.lattice(): Modifier {
         }
         fun shade(alpha: Float) = Color.Black.copy(alpha = alpha)
 
-        layer(Brush.radialGradient(0f to shade(.16f), .5f to shade(.07f), 1f to shade(.025f),
+        layer(Brush.radialGradient(0f to shade(.16f), .25f to shade(.085f), .5f to shade(.025f), 1f to shade(.01f),
             center = corner, radius = reach))
 
         val t = phase.value

@@ -15,9 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
@@ -53,12 +50,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         "about" -> return About(back)
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Settings")) }, colors = clearBar(), actions = {
-            // Kufic lettering as ornament; right-to-left languages already title the page in this script.
-            if (!Lang.rtl) Text("الإعدادات", Modifier.padding(end = 16.dp).clearAndSetSemantics {},
-                fontFamily = ArabicKufi, fontWeight = FontWeight.Bold, fontSize = 28.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
-        })
+        TopAppBar(title = { Text(tr("Settings")) }, colors = clearBar())
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }
