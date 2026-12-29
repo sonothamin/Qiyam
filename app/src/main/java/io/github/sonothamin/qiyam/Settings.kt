@@ -1,10 +1,11 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.*
@@ -48,14 +49,14 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
                 Text(tr("Jumu’ah is not obligatory for women."), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Block(tr("Language")) {
-                var choosing by remember { mutableStateOf(false) }
-                val current = Lang.options(LocalContext.current).first { it.code == Lang.code }.name
-                FilledTonalButton({ choosing = true }) { Text(current) }
-                if (choosing) AlertDialog(onDismissRequest = { choosing = false },
-                    text = { Column(Modifier.verticalScroll(rememberScrollState())) { LanguageChooser() } },
-                    confirmButton = { TextButton({ choosing = false }) { Text(tr("Save")) } })
-            }
+            var choosing by remember { mutableStateOf(false) }
+            val ctx = LocalContext.current
+            Tile(ImageVector.vectorResource(R.drawable.ic_language), tr("Language"),
+                Lang.options(ctx).first { it.code == Lang.code }.name) { choosing = true }
+            if (choosing) AlertDialog(onDismissRequest = { choosing = false },
+                title = { Text(tr("Language")) },
+                text = { Column(Modifier.verticalScroll(rememberScrollState())) { LanguageChooser { choosing = false } } },
+                confirmButton = { TextButton({ choosing = false }) { Text(tr("Cancel")) } })
             Block(tr("Theme")) {
                 Segments(listOf(tr("System"), tr("Light"), tr("Dark")), cfg.theme) { save(cfg.copy(theme = it)) }
                 if (android.os.Build.VERSION.SDK_INT >= 31) Row(verticalAlignment = Alignment.CenterVertically) {

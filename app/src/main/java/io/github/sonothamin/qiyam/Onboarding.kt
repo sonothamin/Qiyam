@@ -242,7 +242,7 @@ private fun AllSet(cfg: Config, name: String) {
 
 /** Each language is written in its own script, so it can be found whatever is showing. */
 @Composable
-internal fun LanguageChooser() {
+internal fun LanguageChooser(picked: () -> Unit) {
     val ctx = LocalContext.current
     val options = remember { Lang.options(ctx) }
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,7 +251,7 @@ internal fun LanguageChooser() {
             val c = MaterialTheme.colorScheme
             Row(Modifier.fillMaxWidth().clip(if (on) CircleShape else MaterialTheme.shapes.large)
                 .background(if (on) c.primary else c.surfaceContainerHigh)
-                .selectable(on, role = Role.RadioButton) { Lang.use(ctx, o.code) }
+                .selectable(on, role = Role.RadioButton) { Lang.use(ctx, o.code); picked() }
                 .padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(o.name, Modifier.weight(1f), color = if (on) c.onPrimary else c.onSurface,
                     style = MaterialTheme.typography.titleLarge)
