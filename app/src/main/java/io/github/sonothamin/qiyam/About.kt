@@ -80,14 +80,9 @@ fun About(back: () -> Unit) {
     }
 }
 
-/** Rows stacked as one rounded group. */
-@Composable
-private fun Group(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.clip(MaterialTheme.shapes.extraLarge), Arrangement.spacedBy(2.dp), content = content)
-
 @Composable
 private fun Line(title: String, detail: String, click: () -> Unit) = Column(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click)
+    Modifier.fillMaxWidth().clip(itemShape()).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click)
         .padding(horizontal = 20.dp, vertical = 16.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
 
 val Kufi = FontFamily(Font(R.font.reem_kufi))
-private val ArabicKufi = FontFamily(Font(R.font.noto_kufi_arabic_bold, FontWeight.Bold))
+val ArabicKufi = FontFamily(Font(R.font.noto_kufi_arabic_bold, FontWeight.Bold))
 private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
 
 fun arabicName(prayer: Int, date: java.time.LocalDate?) =

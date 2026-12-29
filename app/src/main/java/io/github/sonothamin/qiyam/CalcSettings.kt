@@ -58,7 +58,7 @@ fun CalcSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
 private fun Choose(label: String, options: List<String>, selected: Int, pick: (Int) -> Unit) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Box(Modifier.width(200.dp)) { Segments(options, selected, pick) }
+        Box(Modifier.width(200.dp)) { Segments(options, selected, pick = pick) }
     }
 
 @Composable

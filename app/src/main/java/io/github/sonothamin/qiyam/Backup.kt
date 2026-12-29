@@ -17,8 +17,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.batoulapps.adhan.CalculationMethod
@@ -119,9 +117,9 @@ fun BackupGroup(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Uni
         if (it == null) say(tr("That is not a Qiyam backup"))
     }
 
-    Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        BackupRow(Icons.Rounded.Share, tr("Export")) { create.launch("qiyam-${LocalDate.now()}.json") }
-        BackupRow(Icons.Rounded.Add, tr("Import"), choose)
+    Group {
+        Tile(Icons.Rounded.FileUpload, tr("Export")) { create.launch("qiyam-${LocalDate.now()}.json") }
+        Tile(Icons.Rounded.FileDownload, tr("Import"), click = choose)
     }
     pending?.let { b ->
         ModalBottomSheet(onDismissRequest = { pending = null }) {
@@ -149,13 +147,4 @@ fun BackupGroup(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Uni
             }
         }
     }
-}
-
-@Composable
-private fun BackupRow(icon: ImageVector, title: String, click: () -> Unit) = Row(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click)
-        .padding(16.dp),
-    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-    Mark(icon, 48.dp)
-    Text(title, style = MaterialTheme.typography.titleMedium)
 }

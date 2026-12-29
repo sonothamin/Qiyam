@@ -4,6 +4,7 @@ package io.github.sonothamin.qiyam
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
@@ -48,6 +50,19 @@ fun FullScreen(title: String, close: () -> Unit, underBar: Boolean = false,
 @Composable
 fun Page(title: String, back: () -> Unit) = TopAppBar(title = { Text(title) }, navigationIcon = {
     IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back")) } })
+
+private val LocalItemShape = compositionLocalOf<Shape?> { null }
+
+/** The corners of a surface: tight inside a [Group], fully round on its own. */
+@Composable
+fun itemShape(): Shape = LocalItemShape.current ?: MaterialTheme.shapes.extraLarge
+
+/** Related rows stacked as one: round outside, tight seams between. */
+@Composable
+fun Group(content: @Composable ColumnScope.() -> Unit) =
+    CompositionLocalProvider(LocalItemShape provides RoundedCornerShape(4.dp)) {
+        Column(Modifier.clip(MaterialTheme.shapes.extraLarge), Arrangement.spacedBy(2.dp), content = content)
+    }
 
 /** An icon set on a round backing. */
 @Composable
@@ -97,7 +112,7 @@ fun Stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit, step
 
 /** One choice of a few: a rounded track with the chosen one filled in. No outlines, so it mirrors cleanly. */
 @Composable
-fun Segments(options: List<String>, selected: Int, pick: (Int) -> Unit) {
+fun Segments(options: List<String>, selected: Int, icons: List<ImageVector>? = null, pick: (Int) -> Unit) {
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clip(CircleShape).background(c.surfaceContainerHighest).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -107,8 +122,10 @@ fun Segments(options: List<String>, selected: Int, pick: (Int) -> Unit) {
                 .background(if (on) c.primary else Color.Transparent)
                 .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { pick(i) },
                 Alignment.Center) {
-                Text(label, color = if (on) c.onPrimary else c.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                val ink = if (on) c.onPrimary else c.onSurfaceVariant
+                // With icons, the label is only spoken.
+                if (icons != null) Icon(icons[i], label, tint = ink)
+                else Text(label, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
@@ -117,23 +134,28 @@ fun Segments(options: List<String>, selected: Int, pick: (Int) -> Unit) {
 
 /** A titled block on a rounded surface. */
 @Composable
-fun Block(title: String? = null, content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+fun Block(title: String? = null, icon: ImageVector? = null, content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(itemShape())
         .background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
+    if (title != null) Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (icon != null) Mark(icon, 48.dp)
+        Text(title, style = MaterialTheme.typography.titleMedium)
+    }
     content()
 }
 
-/** A large tappable row: icon, title, current value. */
+/** A large tappable row: icon, title, current value if it has one. */
 @Composable
-fun Tile(icon: ImageVector, title: String, value: String, click: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
+fun Tile(icon: ImageVector, title: String, value: String? = null, click: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(itemShape())
         .background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click).padding(16.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
     Mark(icon, 48.dp)
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

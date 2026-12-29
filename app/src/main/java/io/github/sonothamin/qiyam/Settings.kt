@@ -12,6 +12,12 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import android.content.Intent
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
@@ -47,37 +53,61 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         "about" -> return About(back)
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Settings")) })
+        TopAppBar(title = { Text(tr("Settings")) }, actions = {
+            // Kufic lettering as ornament; right-to-left languages already title the page in this script.
+            if (!Lang.rtl) Text("الإعدادات", Modifier.padding(end = 16.dp).clearAndSetSemantics {},
+                fontFamily = ArabicKufi, fontWeight = FontWeight.Bold, fontSize = 28.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f))
+        })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
             NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }
             SupportRow()
-            Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty()) { page = "location" }
-            Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place)) { page = "calc" }
-            Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off")) { page = "notify" }
-            BackupGroup(cfg, save, db, imported)
-            Block(tr("Friday noon prayer")) {
-                Segments(listOf(tr("Jumu’ah"), tr("Dhuhr")), if (cfg.jumuah) 0 else 1) {
-                    save(cfg.copy(jumuah = it == 0))
+            // Prayer
+            Group {
+                Tile(Icons.Rounded.LocationOn, tr("Location"), cfg.place?.name.orEmpty()) { page = "location" }
+                Tile(Icons.Rounded.DateRange, tr("Calculation"), methodLabel(cfg.calc, cfg.place)) { page = "calc" }
+                Block(tr("Friday noon prayer"), Icons.Rounded.Mosque) {
+                    Segments(listOf(tr("Jumu’ah"), tr("Dhuhr")), if (cfg.jumuah) 0 else 1) {
+                        save(cfg.copy(jumuah = it == 0))
+                    }
+                    Text(tr("Jumu’ah is not obligatory for women."), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(tr("Jumu’ah is not obligatory for women."), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Tile(Icons.Rounded.Notifications, tr("Notifications"), if (cfg.notify.on) tr("On") else tr("Off")) {
+                    page = "notify" }
             }
+            // Look and language
             var choosing by remember { mutableStateOf(false) }
             val ctx = LocalContext.current
-            Tile(ImageVector.vectorResource(R.drawable.ic_language), tr("Language"),
-                Lang.options(ctx).first { it.code == Lang.code }.name) { choosing = true }
-            if (choosing) LanguageSheet { choosing = false }
-            Block(tr("Theme")) {
-                Segments(listOf(tr("System"), tr("Light"), tr("Dark")), cfg.theme) { save(cfg.copy(theme = it)) }
-                if (android.os.Build.VERSION.SDK_INT >= 31) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Wallpaper colors"), Modifier.weight(1f))
-                    Switch(cfg.dynamic, { save(cfg.copy(dynamic = it)) })
+            Group {
+                Block(tr("Theme"), Icons.Rounded.Palette) {
+                    Segments(listOf(tr("System"), tr("Light"), tr("Dark")), cfg.theme,
+                        listOf(Icons.Rounded.BrightnessAuto, Icons.Rounded.LightMode, Icons.Rounded.DarkMode)) {
+                        save(cfg.copy(theme = it))
+                    }
                 }
+                if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperRow(cfg.dynamic) { save(cfg.copy(dynamic = it)) }
+                Tile(ImageVector.vectorResource(R.drawable.ic_language), tr("Language"),
+                    Lang.options(ctx).first { it.code == Lang.code }.name) { choosing = true }
             }
-            Tile(Icons.Rounded.Info, tr("About"), tr("Version, source, license")) { page = "about" }
+            if (choosing) LanguageSheet { choosing = false }
+            BackupGroup(cfg, save, db, imported)
+            Group {
+                Tile(Icons.Rounded.Info, tr("About"), tr("Version, source, license")) { page = "about" }
+            }
         }
     }
+}
+
+@Composable
+private fun WallpaperRow(on: Boolean, change: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(itemShape()).background(MaterialTheme.colorScheme.surfaceContainer)
+        .toggleable(on, role = Role.Switch, onValueChange = change).padding(16.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Mark(Icons.Rounded.Wallpaper, 48.dp)
+    Text(tr("Wallpaper colors"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    Switch(on, null)
 }
 
 /** The name as settled text; changing it happens in a dialog. */
@@ -139,7 +169,7 @@ private fun SupportRow() {
 
 @Composable
 private fun RowScope.Support(icon: ImageVector, label: String, click: () -> Unit) = Row(
-    Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainerLow).clickable(onClick = click)
+    Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click)
         .padding(vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
     Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.tertiary)
     Spacer(Modifier.width(6.dp))
