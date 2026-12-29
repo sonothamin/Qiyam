@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -36,11 +36,11 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun Modifier.lattice(): Modifier {
-    val ctx = LocalContext.current
+    val res = LocalResources.current
     val ink = MaterialTheme.colorScheme.primary
     val width = with(LocalDensity.current) { 104.dp.roundToPx() }
-    val tile = remember(ink, width) {
-        val art = ctx.getDrawable(R.drawable.pattern)!!.mutate()
+    val tile = remember(res, ink, width) {
+        val art = res.getDrawable(R.drawable.pattern, null).mutate()
         val height = (width * art.intrinsicHeight / art.intrinsicWidth.toFloat()).roundToInt()
         val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
         art.setTint(ink.toArgb())
