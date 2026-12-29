@@ -74,7 +74,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                 Insights(record)
             } else {
             Card(shape = MaterialTheme.shapes.extraLarge) {
-                Column(Modifier.padding(8.dp)) {
+                Column(Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ month = month.minusMonths(1) }) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Previous month")) }
@@ -90,8 +90,13 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                         IconButton({ month = month.plusMonths(1) }, enabled = month < YearMonth.from(today)) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Next month")) }
                     }
-                    Row { listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.weight(1f), Alignment.Center) {
-                        Text(java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.NARROW, Lang.locale)) } } }
+                    // Faint and small, set apart from the title so they read as column heads, not dates.
+                    Row(Modifier.padding(top = 20.dp, bottom = 4.dp)) {
+                        listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.weight(1f), Alignment.Center) {
+                            Text(java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.NARROW, Lang.locale),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = c.onSurfaceVariant.copy(alpha = .5f)) } }
+                    }
                     val cells = List(month.atDay(1).dayOfWeek.value % 7) { null } +
                         (1..month.lengthOfMonth()).map { month.atDay(it) }
                     cells.chunked(7).forEach { week ->
