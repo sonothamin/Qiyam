@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
 import kotlin.math.PI
@@ -74,7 +76,9 @@ fun Modifier.arch(inCard: Boolean = false, glitter: Boolean = false): Modifier {
             cubicTo(1004 * u, 722 * u, 1071 * u, 800 * u, 1071 * u, 890 * u)
             lineTo(1071 * u, 1220 * u)
         }
-        translate(dx, dy) {
+        // Right-to-left text starts on the right, so the arch is mirrored to the other side.
+        val mirror = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+        scale(mirror, 1f) { translate(dx, dy) {
             drawPath(path, Brush.verticalGradient(listOf(ink.copy(alpha = .055f), ink.copy(alpha = .02f)),
                 394 * u, 1220 * u))
             drawPath(path, grain)
@@ -89,7 +93,7 @@ fun Modifier.arch(inCard: Boolean = false, glitter: Boolean = false): Modifier {
                 }
             }
             drawPath(path, ink, alpha = .16f, style = Stroke(21 * u))
-        }
+        } }
         // A screen fades the arch out under its text; a card just cuts it off.
         if (!inCard) drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), 800 * u, 1200 * u),
             Offset(0f, 800 * u), Size(size.width, (size.height - 800 * u).coerceAtLeast(0f)))
