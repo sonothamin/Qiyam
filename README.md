@@ -6,7 +6,7 @@
 
 **A free and open source prayer tracker for Android.**
 
-[Get a build](https://github.com/sonothamin/Qiyam/actions) · [License](LICENSE)
+[Download the beta](https://github.com/sonothamin/Qiyam/releases) · [License](LICENSE)
 
 </div>
 
@@ -25,7 +25,7 @@ Searching for a place and using the map need a connection.
 
 ## Install
 
-Needs Android 8.0 or later. Open the latest successful run under [Actions](https://github.com/sonothamin/Qiyam/actions) and download `qiyam-debug` (you need to be signed in to GitHub).
+Needs Android 8.0 or later. Download the APK from [Releases](https://github.com/sonothamin/Qiyam/releases). It is a beta debug build, so export a backup before updating.
 
 ## Build
 
