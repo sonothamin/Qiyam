@@ -89,7 +89,8 @@ private fun Hero(now: ZonedDateTime, day: Day, log: List<Status>, forbidden: For
         SkyGlyph(Sky.entries[next.prayer], c.onSecondaryContainer, Modifier.size(28.dp))
         Text(prayerName(next.prayer, next.date), Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium, color = c.onSecondaryContainer)
-        Text("${next.start.clock()} · ${left(now, next.start)}",
+        // The countdown is left out when the arch above already shows the same one.
+        Text(if (next.start == to) next.start.clock() else "${next.start.clock()} · ${left(now, next.start)}",
             style = MaterialTheme.typography.bodyMedium, color = c.onSecondaryContainer)
     }
 }
