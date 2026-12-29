@@ -27,6 +27,9 @@ open class PrayerWidget : AppWidgetProvider() {
 class SmallPrayerWidget : PrayerWidget()
 class RowPrayerWidget : PrayerWidget()
 
+/** setTextViewText, in the language's digits. */
+private fun RemoteViews.write(id: Int, text: CharSequence) = setTextViewText(id, Lang.digits(text.toString()))
+
 object Widgets {
     /** Short hours, without am or pm, so two fit on a line. */
     private fun span(from: ZonedDateTime, to: ZonedDateTime) =
@@ -38,8 +41,8 @@ object Widgets {
         v.removeAllViews(R.id.strip)
         fun cell(name: String, time: ZonedDateTime, on: Boolean) {
             val c = RemoteViews(ctx.packageName, if (on) R.layout.widget_cell_on else R.layout.widget_cell)
-            c.setTextViewText(R.id.cellName, name)
-            c.setTextViewText(R.id.cellTime, time.format(short))
+            c.write(R.id.cellName, name)
+            c.write(R.id.cellTime, time.format(short))
             v.addView(R.id.strip, c)
         }
         for (i in 0..4) {
@@ -76,7 +79,7 @@ object Widgets {
                 v.setOnClickPendingIntent(R.id.root, open)
                 v.setViewVisibility(R.id.content, View.GONE)
                 v.setViewVisibility(R.id.empty, View.VISIBLE)
-                v.setTextViewText(R.id.empty, tr("Open Qiyam to set your place"))
+                v.write(R.id.empty, tr("Open Qiyam to set your place"))
                 manager.updateAppWidget(ids, v)
             }
             return
@@ -103,33 +106,33 @@ object Widgets {
             v.setOnClickPendingIntent(R.id.root, open)
             v.setViewVisibility(R.id.content, View.VISIBLE)
             v.setViewVisibility(R.id.empty, View.GONE)
-            v.setTextViewText(R.id.name, prayerName(prayer, (current ?: m.next).date))
-            v.setTextViewText(R.id.arabic, arabicName(prayer, (current ?: m.next).date))
+            v.write(R.id.name, prayerName(prayer, (current ?: m.next).date))
+            v.write(R.id.arabic, arabicName(prayer, (current ?: m.next).date))
             v.setViewVisibility(R.id.name, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.state, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.caution, if (forbidden == null) View.GONE else View.VISIBLE)
-            v.setTextViewText(R.id.state, if (current != null) tr("now") else tr("coming up"))
-            v.setTextViewText(R.id.caution, tr("Forbidden · {0}", tr(forbidden?.label.orEmpty())))
+            v.write(R.id.state, if (current != null) tr("now") else tr("coming up"))
+            v.write(R.id.caution, tr("Forbidden · {0}", tr(forbidden?.label.orEmpty())))
             val base = SystemClock.elapsedRealtime() + Duration.between(now, to).toMillis()
             v.setChronometer(R.id.left, base, if (running) tr("{0} left", "%s") else tr("in {0}", "%s"), true)
             v.setChronometerCountDown(R.id.left, true)
             v.setProgressBar(R.id.progress, 1000, done, false)
-            v.setTextViewText(R.id.to, tr(if (running) "Until {0}" else "At {0}", to.clock()))
-            v.setTextViewText(R.id.next, next)
+            v.write(R.id.to, tr(if (running) "Until {0}" else "At {0}", to.clock()))
+            v.write(R.id.next, next)
             // The 4x1 lists what is on and what follows, with their hours.
             v.setViewVisibility(R.id.nowRow, if (running) View.VISIBLE else View.GONE)
-            v.setTextViewText(R.id.span, span(from, to))
-            v.setTextViewText(R.id.nextName, following)
-            v.setTextViewText(R.id.nextSpan, span(m.next.start, m.next.end))
-            v.setTextViewText(R.id.date,
+            v.write(R.id.span, span(from, to))
+            v.write(R.id.nextName, following)
+            v.write(R.id.nextSpan, span(m.next.start, m.next.end))
+            v.write(R.id.date,
                 DateTimeFormatter.ofPattern("d MMMM").format(HijrahDate.from(date)) + " · " + city.name)
             if (layout == R.layout.widget_prayer) {
                 val on = (current ?: m.next).date
                 v.setImageViewBitmap(R.id.arch, widgetArch)
                 v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabicName(prayer, on)))
                 v.setContentDescription(R.id.kufi, arabicName(prayer, on))
-                v.setTextViewText(R.id.city, city.name)
-                v.setTextViewText(R.id.date,
+                v.write(R.id.city, city.name)
+                v.write(R.id.date,
                     DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)))
                 strip(ctx, v, of(date), prayer, m.next)
             }

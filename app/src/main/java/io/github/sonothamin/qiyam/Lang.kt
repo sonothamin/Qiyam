@@ -9,13 +9,15 @@ import org.json.JSONObject
 
 /**
  * Translations live in assets/lang, one JSON file per language, keyed by the English text.
- * To add a language, copy a file, name it by its language code and set "@name" (and "@rtl").
+ * To add a language, copy a file, name it by its language code and set "@name" (and "@rtl",
+ * and "@digits" if it has its own numerals).
  * Anything a file lacks is shown in English.
  */
 object Lang {
     class Option(val code: String, val name: String)
 
-    private class Table(val code: String, val rtl: Boolean, val text: Map<String, String>)
+    private class Table(val code: String, val rtl: Boolean, val text: Map<String, String>,
+                        val digits: String? = null)
 
     // Held as state, so screens redraw when the language changes.
     private var table by mutableStateOf(Table("en", false, emptyMap()))
@@ -37,7 +39,8 @@ object Lang {
         val code = if (ctx.assets.list("lang").orEmpty().contains("$wanted.json")) wanted else "en"
         if (code != table.code) table = if (code == "en") Table("en", false, emptyMap()) else {
             val json = read(ctx, code)
-            Table(code, json.optBoolean("@rtl"), json.keys().asSequence().associateWith { json.getString(it) })
+            Table(code, json.optBoolean("@rtl"), json.keys().asSequence().associateWith { json.getString(it) },
+                json.optString("@digits").takeIf { it.length == 10 })
         }
         // Month and day names follow the language.
         // English keeps the phone's own regional form where there is one.
@@ -53,8 +56,14 @@ object Lang {
     }
 
     fun text(key: String) = table.text[key] ?: key
+
+    /** [s] with 0 to 9 written in the language's own digits, if its file gives "@digits". */
+    fun digits(s: String): String {
+        val own = table.digits ?: return s
+        return String(CharArray(s.length) { i -> s[i].let { if (it in '0'..'9') own[it - '0'] else it } })
+    }
 }
 
 /** [key] in the chosen language, with {0}, {1}… replaced by [args]. */
 fun tr(key: String, vararg args: Any): String =
-    args.foldIndexed(Lang.text(key)) { i, s, a -> s.replace("{$i}", a.toString()) }
+    Lang.digits(args.foldIndexed(Lang.text(key)) { i, s, a -> s.replace("{$i}", a.toString()) })
