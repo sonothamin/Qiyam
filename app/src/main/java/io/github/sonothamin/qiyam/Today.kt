@@ -184,8 +184,8 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                     Triple("Sunrise", today.sunrise, Sky.FAJR),
                     Triple("Midnight", today.midnight, Sky.ISHA),
                 ).forEach { (label, time, sky) ->
-                    Column(Modifier.weight(1f).background(c.surfaceContainer, Mihrab)
-                        .padding(top = 28.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).background(c.surfaceContainer, MaterialTheme.shapes.large)
+                        .padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         SkyGlyph(sky, c.primary, Modifier.size(28.dp))
                         Text(time.clock(), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         Text(label, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
