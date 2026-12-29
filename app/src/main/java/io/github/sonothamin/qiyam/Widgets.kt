@@ -28,6 +28,10 @@ class SmallPrayerWidget : PrayerWidget()
 class RowPrayerWidget : PrayerWidget()
 
 object Widgets {
+    /** Short hours, without am or pm, so two fit on a line. */
+    private fun span(from: ZonedDateTime, to: ZonedDateTime) =
+        DateTimeFormatter.ofPattern("h:mm").let { "${from.format(it)} – ${to.format(it)}" }
+
     /** The day's times with sunrise, marking the prayer the widget is showing. */
     private fun strip(ctx: Context, v: RemoteViews, today: Day, shown: Int, next: Window) {
         val short = DateTimeFormatter.ofPattern("h:mm")
@@ -109,6 +113,11 @@ object Widgets {
             v.setProgressBar(R.id.progress, 1000, done, false)
             v.setTextViewText(R.id.to, "${if (running) "Until" else "At"} ${to.clock()}")
             v.setTextViewText(R.id.next, next)
+            // The 4x1 lists what is on and what follows, with their hours.
+            v.setViewVisibility(R.id.nowRow, if (running) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.span, span(from, to))
+            v.setTextViewText(R.id.nextName, following)
+            v.setTextViewText(R.id.nextSpan, span(m.next.start, m.next.end))
             v.setTextViewText(R.id.date,
                 DateTimeFormatter.ofPattern("d MMMM").format(HijrahDate.from(date)) + " · " + city.name)
             if (layout == R.layout.widget_prayer) {
@@ -122,22 +131,11 @@ object Widgets {
                 strip(ctx, v, of(date), prayer, m.next)
             }
             if (layout == R.layout.widget_prayer_row) {
-                // The 4x1 keeps to the arch, the name in Kufi and two times: what is on and what follows.
-                val on = (current ?: m.next).date
+                // The arch has a column to itself, framing the name in Kufi.
+                val arabic = arabicName(prayer, (current ?: m.next).date)
                 v.setImageViewBitmap(R.id.arch, widgetArch)
-                v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabicName(prayer, on)))
-                v.setContentDescription(R.id.kufi, arabicName(prayer, on))
-                v.setViewVisibility(R.id.kufi, if (forbidden == null) View.VISIBLE else View.GONE)
-                v.removeAllViews(R.id.strip)
-                fun cell(prayer: Int, date: LocalDate, time: ZonedDateTime, lit: Boolean) {
-                    val c = RemoteViews(ctx.packageName, if (lit) R.layout.widget_cell_on else R.layout.widget_cell)
-                    c.setTextViewText(R.id.cellName, prayerName(prayer, date))
-                    c.setTextViewText(R.id.cellTime, time.format(DateTimeFormatter.ofPattern("h:mm")))
-                    v.addView(R.id.strip, c)
-                }
-                val showCurrent = current != null && forbidden == null
-                if (current != null && showCurrent) cell(current.prayer, current.date, current.start, true)
-                cell(m.next.prayer, m.next.date, m.next.start, !showCurrent)
+                v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabic))
+                v.setContentDescription(R.id.kufi, arabic)
             }
             manager.updateAppWidget(ids, v)
         }
