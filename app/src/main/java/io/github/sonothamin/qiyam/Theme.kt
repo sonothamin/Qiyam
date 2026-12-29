@@ -35,7 +35,7 @@ private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغ�
 fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null,
               color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)) =
     // Decoration: the name is already there in text, so screen readers skip it.
-    Text(if (prayer == 1 && date?.dayOfWeek == java.time.DayOfWeek.FRIDAY) "الجمعة" else ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
+    Text(if (date != null && jumuah(prayer, date)) "الجمعة" else ARABIC[prayer], modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
         fontSize = size.sp, color = color,
         textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 

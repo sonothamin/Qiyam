@@ -16,6 +16,7 @@ import java.time.temporal.TemporalAdjusters
  * A Friday still unlogged today is not counted yet; one marked excused ends the run.
  */
 fun jumuahMissed(r: Record): Int {
+    if (!fridayJumuah) return 0
     var friday: LocalDate = r.today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY))
     if (friday == r.today && r.at(friday, 1) == Status.NONE) friday = friday.minusWeeks(1)
     return generateSequence(friday) { it.minusWeeks(1) }

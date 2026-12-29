@@ -34,7 +34,7 @@ fun export(db: Db, c: Config): String {
         }
     }
     val settings = JSONObject().put("name", c.name).put("hanafi", c.hanafi).put("theme", c.theme)
-        .put("dynamic", c.dynamic).put("auto", c.auto).put("zone", c.zone)
+        .put("dynamic", c.dynamic).put("jumuah", c.jumuah).put("auto", c.auto).put("zone", c.zone)
         .put("calc", JSONArray(c.calc.v))
         .put("notify", JSONArray(listOf(if (c.notify.on) 1 else 0, c.notify.prayers, c.notify.early, c.notify.ending)))
     c.place?.let {
@@ -70,7 +70,7 @@ fun parse(text: String): Backup {
         }
         Config(if (s.has("name")) s.getString("name").take(30) else null, place, s.getBoolean("hanafi"),
             s.getInt("theme").coerceIn(0, 2), s.getBoolean("dynamic"), Calc(calc), s.getBoolean("auto"), zone,
-            Notify(n[0] == 1, n[1], n[2], n[3]))
+            Notify(n[0] == 1, n[1], n[2], n[3]), s.optBoolean("jumuah", true))
     }
     return Backup(entries, config)
 }

@@ -19,7 +19,11 @@ enum class Status(val label: String, val mark: String) {
 
 val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
-private fun jumuah(prayer: Int, date: java.time.LocalDate) = prayer == 1 && date.dayOfWeek == java.time.DayOfWeek.FRIDAY
+/** Off for those who pray Dhuhr on Fridays, such as women. Kept in step with the saved settings. */
+@Volatile var fridayJumuah = true
+
+fun jumuah(prayer: Int, date: java.time.LocalDate) =
+    fridayJumuah && prayer == 1 && date.dayOfWeek == java.time.DayOfWeek.FRIDAY
 
 /** The prayer's name on [date]: Friday's noon prayer is Jumu’ah. */
 fun prayerName(prayer: Int, date: java.time.LocalDate) = if (jumuah(prayer, date)) "Jumu’ah" else PRAYERS[prayer]

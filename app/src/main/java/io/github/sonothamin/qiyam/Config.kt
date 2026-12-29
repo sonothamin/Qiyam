@@ -14,7 +14,7 @@ data class Notify(val on: Boolean = false, val prayers: Int = 31, val early: Int
 /** theme: 0 follows the device, 1 light, 2 dark. */
 data class Config(val name: String?, val place: City?, val hanafi: Boolean, val theme: Int, val dynamic: Boolean,
                   val calc: Calc = Calc(), val auto: Boolean = false, val zone: String? = null,
-                  val notify: Notify = Notify()) {
+                  val notify: Notify = Notify(), val jumuah: Boolean = true) {
     /** The place, carrying the time zone that times are shown in. */
     val here get() = place?.copy(zone = zone ?: ZoneId.systemDefault().id)
 }
@@ -26,9 +26,11 @@ fun SharedPreferences.config() = Config(getString("name", null), place(),
     getString("calc", null)?.let { s -> Calc(s.split(",").map { it.toInt() }) } ?: Calc(),
     getBoolean("auto", false), getString("zone", null),
     Notify(getBoolean("notify", false), getInt("notifyPrayers", 31), getInt("notifyEarly", 0),
-        getInt("notifyEnding", 0)))
+        getInt("notifyEnding", 0)), getBoolean("jumuah", true)).also { fridayJumuah = it.jumuah }
 
 fun SharedPreferences.save(c: Config) = edit {
+    fridayJumuah = c.jumuah
+    putBoolean("jumuah", c.jumuah)
     putString("name", c.name).putPlace(c.place)
     .putBoolean("hanafi", c.hanafi).putInt("theme", c.theme).putBoolean("dynamic", c.dynamic)
     .putBoolean("auto", c.auto).putString("zone", c.zone).putString("calc", c.calc.v.joinToString(","))
