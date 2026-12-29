@@ -1,5 +1,10 @@
 package io.github.sonothamin.qiyam
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,8 +20,12 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.toArgb
+import kotlin.math.PI
+import kotlin.math.pow
+import kotlin.math.sin
 
 /** A fine speckle, tiled, to give the niche a surface. */
 private fun grain(ink: Color): Brush {
@@ -26,16 +35,29 @@ private fun grain(ink: Color): Brush {
     return ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
 }
 
+/** One fleck of glitter, on the same drawing as the arch. It flashes [beats] times a loop. */
+private class Speck(val x: Float, val y: Float, val radius: Float, val beats: Int, val offset: Float)
+
+private val specks = java.util.Random(11).let { r ->
+    List(220) {
+        Speck(181 + r.nextFloat() * 890, 394 + r.nextFloat() * 750, 1.5f + r.nextFloat() * 2.5f,
+            2 + r.nextInt(4), r.nextFloat() * 2 * PI.toFloat())
+    }
+}
+
 /**
  * A lobed arch set right of centre that fades into the screen below.
  * Its points are measured on a drawing 843 wide. It scales with the width of a screen,
  * or, [inCard], with the card's height so the whole crown shows on the right.
  */
 @Composable
-fun Modifier.arch(inCard: Boolean = false): Modifier {
+fun Modifier.arch(inCard: Boolean = false, glitter: Boolean = false): Modifier {
     val ink = MaterialTheme.colorScheme.onSurface
     val paper = MaterialTheme.colorScheme.background
     val grain = remember(ink) { grain(ink) }
+    // Read only while drawing, so a twinkle never recomposes the screen.
+    val phase = if (glitter) rememberInfiniteTransition(label = "glitter").animateFloat(
+        0f, 2 * PI.toFloat(), infiniteRepeatable(tween(8000, easing = LinearEasing)), label = "phase") else null
     return drawBehind {
         val u = if (inCard) size.height / 620f else size.width / 843f
         // In a card, the apex (626, 394) is moved to the right-hand side, just below the top.
@@ -56,6 +78,16 @@ fun Modifier.arch(inCard: Boolean = false): Modifier {
             drawPath(path, Brush.verticalGradient(listOf(ink.copy(alpha = .055f), ink.copy(alpha = .02f)),
                 394 * u, 1220 * u))
             drawPath(path, grain)
+            if (phase != null) clipPath(path) {
+                specks.forEach {
+                    // A high power keeps each flash short, so only a few are lit at once.
+                    val lit = sin(phase.value * it.beats + it.offset).coerceAtLeast(0f).pow(8)
+                    val fade = ((1150 - it.y) / 750).coerceIn(0f, 1f)
+                    val centre = Offset(it.x * u, it.y * u)
+                    drawCircle(ink, it.radius * u * 3, centre, alpha = lit * fade * .08f)
+                    drawCircle(ink, it.radius * u, centre, alpha = lit * fade * .7f)
+                }
+            }
             drawPath(path, ink, alpha = .16f, style = Stroke(21 * u))
         }
         // A screen fades the arch out under its text; a card just cuts it off.

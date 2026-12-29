@@ -75,7 +75,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
     if (step > PLACE && draft.place == null) step = PLACE
     BackHandler(step > WELCOME) { step-- }
 
-    Column(Modifier.fillMaxSize().arch().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().arch(glitter = true).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (step > WELCOME) IconButton({ step-- }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
