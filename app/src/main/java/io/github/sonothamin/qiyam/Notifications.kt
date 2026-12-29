@@ -103,7 +103,7 @@ fun NotificationSettings(cfg: Config, save: (Config) -> Unit, back: () -> Unit) 
             if (blocked) Tile(Icons.Rounded.Warning, "Notifications are blocked", "Tap to allow them") {
                 open(appSettings) }
             if (n.on) {
-                Block("Which prayers") { PrayerChips(n, ::set) }
+                Block("Which prayers") { PrayerChips(n, change = ::set) }
                 Block("Heads-up before start (min)") {
                     val values = listOf(0, 5, 10, 15, 30)
                     Segments(listOf("Off", "5", "10", "15", "30"), values.indexOf(n.early)) {
