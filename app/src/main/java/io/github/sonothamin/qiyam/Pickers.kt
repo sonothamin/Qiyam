@@ -1,6 +1,10 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.Role
+import java.time.Duration
+import java.time.ZoneId
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,41 +38,54 @@ private fun methodName(m: CalculationMethod) = METHODS.firstOrNull { it.first ==
 fun methodLabel(calc: Calc, city: City?) = METHODS.getOrNull(calc.method)?.second
     ?: city?.let { "Auto · " + methodName(it.method) } ?: "Automatic"
 
-/** Every method as a card showing what it would make Fajr and Isha today, here. */
+/** Every method on one line, with today's Fajr and Isha and how far each is from the times in use. */
 @Composable
 fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
     val city = cfg.here
-    FullScreen("Calculation method", close) {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val c = MaterialTheme.colorScheme
+    val date = LocalDate.now(city?.let { ZoneId.of(it.zone) } ?: ZoneId.systemDefault())
+    val inUse = remember(city, cfg.hanafi, cfg.calc, date) { city?.let { times(it, cfg.hanafi, date, cfg.calc) } }
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    FullScreen("Calculation method", close, underBar = true) {
+        // The column names are written once, above the list.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 32.dp)) {
+            Spacer(Modifier.weight(1f))
+            listOf("Fajr", "Isha").forEach {
+                Text(it, Modifier.width(78.dp), color = c.onSurfaceVariant, textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + bottom),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(listOf<Pair<CalculationMethod, String>?>(null) + METHODS) { row, entry ->
                 val index = row - 1
                 val on = index == cfg.calc.method
-                val c = MaterialTheme.colorScheme
-                val fg = if (on) c.onPrimaryContainer else c.onSurface
-                val method = entry?.first ?: city?.method ?: CalculationMethod.MUSLIM_WORLD_LEAGUE
-                val today = remember(city, method) {
-                    city?.let { times(it, cfg.hanafi, LocalDate.now(), cfg.calc.set(0, index)) }
+                val day = remember(city, cfg.hanafi, cfg.calc, date, index) {
+                    city?.let { times(it, cfg.hanafi, date, cfg.calc.set(0, index)) }
                 }
-                Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
-                    .background(if (on) c.primaryContainer else c.surfaceContainer)
-                    .selectable(on) { pick(index) }.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(entry?.second ?: "Automatic", color = fg, style = MaterialTheme.typography.titleLarge)
-                            if (entry == null) Text(methodName(method), color = fg)
+                val note = if (entry == null) city?.let { methodName(it.method) }
+                    else if (entry.first == city?.method) "Auto" else null
+                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+                    .background(if (on) c.primary.copy(alpha = .14f) else c.surfaceContainer)
+                    .border(2.dp, if (on) c.primary else Color.Transparent, MaterialTheme.shapes.large)
+                    .selectable(on, role = Role.RadioButton) { pick(index) }
+                    .heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        if (on) Box(Modifier.size(20.dp).background(c.primary, Khatam), Alignment.Center) {
+                            Icon(Icons.Rounded.Check, null, Modifier.size(12.dp), tint = c.onPrimary)
                         }
-                        if (on) Mark(Icons.Rounded.Check, 36.dp, c.primary, c.onPrimary)
+                        Text(entry?.second ?: "Automatic", style = MaterialTheme.typography.titleSmall)
+                        if (note != null) Text(note, style = MaterialTheme.typography.labelSmall,
+                            color = c.onSurfaceVariant)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        if (today != null) listOf("Fajr" to today.prayers[0], "Isha" to today.prayers[4])
-                            .forEach { (label, time) ->
-                                Column {
-                                    Text(label, color = fg, style = MaterialTheme.typography.labelMedium)
-                                    Text(time.clock(), color = fg, style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
+                    if (day != null && inUse != null) listOf(0, 4).forEach { p ->
+                        val diff = Duration.between(inUse.prayers[p], day.prayers[p]).toMinutes()
+                        Column(Modifier.width(78.dp), horizontalAlignment = Alignment.End) {
+                            Text(day.prayers[p].clock(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            if (diff != 0L) Text(if (diff > 0) "+${diff}m" else "−${-diff}m",
+                                style = MaterialTheme.typography.labelMedium, color = c.tertiary)
+                        }
                     }
                 }
             }

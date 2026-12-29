@@ -31,10 +31,14 @@ fun ZonedDateTime.clock(): String = format(DateTimeFormatter.ofPattern("h:mm a")
 
 /** A whole-screen page over the current one, used instead of small pop-up menus. */
 @Composable
-fun FullScreen(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+fun FullScreen(title: String, close: () -> Unit, underBar: Boolean = false,
+               content: @Composable ColumnScope.() -> Unit) =
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding()) {
+            // A list may run under the bottom bar; it then pads its own end.
+            Column(if (underBar) Modifier.windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                else Modifier.safeDrawingPadding()) {
                 Page(title, close)
                 content()
             }
