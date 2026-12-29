@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
                         if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
                             0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit)
-                            1 -> CalendarScreen(cfg, db, version + resumes, edit)
+                            1 -> CalendarScreen(cfg, db, version + resumes, edit) { d, p, s -> db.set(d, p, s); version++ }
                             2 -> Qibla(cfg.here ?: place)
                             else -> Settings(cfg, ::save, db) { version++ }
                         }

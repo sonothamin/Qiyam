@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.animation.AnimatedVisibility
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +38,8 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
+fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
+                   set: (LocalDate, Int, Status) -> Unit) {
     val all = remember(version) { db.all() }
     // Dates follow the chosen time zone, as Home does.
     val city = cfg.here
@@ -56,7 +59,7 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     val owed = remember(record) { record.days(record.first ?: today)
         .flatMap { d -> (0..4).filter { record.at(d, it) == Status.MISSED }.map { d to it } } }
     var makeUp by rememberSaveable { mutableStateOf(false) }
-    if (makeUp) return MakeUp(owed, edit) { makeUp = false }
+    if (makeUp) return MakeUp(owed, db, set) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Calendar") })
@@ -146,35 +149,72 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     }
 }
 
+/** Missed prayers, oldest first. A row opens to its two answers and leaves once one is picked. */
 @Composable
-private fun MakeUp(owed: List<Pair<LocalDate, Int>>, edit: (LocalDate, Int) -> Unit, back: () -> Unit) {
+private fun MakeUp(owed: List<Pair<LocalDate, Int>>, db: Db, set: (LocalDate, Int, Status) -> Unit,
+                   back: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    BackHandler(onBack = back)
-    Column(Modifier.fillMaxSize()) {
-        Page("To make up", back)
-        if (owed.isEmpty()) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-            Box(Modifier.size(128.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
-                Icon(Icons.Rounded.Check, null, Modifier.size(56.dp), tint = c.onPrimaryContainer)
-            }
-            Text("All caught up", Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    fun answer(d: LocalDate, i: Int, s: Status) {
+        // The stored entry, which may be empty, so that Undo puts back exactly what was there.
+        val old = db.day(d)[i]
+        set(d, i, s)
+        open = null
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val done = if (s == Status.QADHA) "made up" else "excused"
+            val result = snackbar.showSnackbar("${prayerName(i, d)} $done", "Undo", duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) set(d, i, old)
         }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            owed.groupBy { it.first }.forEach { (date, list) ->
-                item(key = date.toString()) {
-                    Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM y")),
-                        Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp),
-                        style = MaterialTheme.typography.titleMedium)
+    }
+    BackHandler(onBack = back)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Page("To make up", back)
+            if (owed.isEmpty()) Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+                Box(Modifier.size(128.dp).background(c.primaryContainer, Khatam), Alignment.Center) {
+                    Icon(Icons.Rounded.Check, null, Modifier.size(56.dp), tint = c.onPrimaryContainer)
                 }
-                items(list, key = { "${it.first}-${it.second}" }) { (d, i) ->
-                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(c.surfaceContainer)
-                        .clickable { edit(d, i) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        StatusBadge(Status.MISSED, 40)
-                        Text(prayerName(i, d), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                        KuficName(i, 24, date = d)
+                Text("All caught up", Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge)
+            }
+            LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                owed.groupBy { it.first }.forEach { (date, list) ->
+                    item(key = date.toString()) {
+                        Text(date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM y")),
+                            Modifier.animateItem().padding(start = 8.dp, top = 16.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                    items(list, key = { "${it.first}-${it.second}" }) { (d, i) ->
+                        val key = "$d-$i"
+                        Column(Modifier.animateItem().fillMaxWidth().clip(MaterialTheme.shapes.large)
+                            .background(c.surfaceContainer)) {
+                            Row(Modifier.fillMaxWidth().clickable { open = if (open == key) null else key }
+                                .padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                StatusBadge(Status.MISSED, 40)
+                                Text(prayerName(i, d), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                                KuficName(i, 24, date = d)
+                            }
+                            AnimatedVisibility(open == key) {
+                                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button({ answer(d, i, Status.QADHA) }, Modifier.weight(1f).height(56.dp)) {
+                                        Icon(Icons.Rounded.Refresh, null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Made up")
+                                    }
+                                    FilledTonalButton({ answer(d, i, Status.EXCUSED) },
+                                        Modifier.weight(1f).height(56.dp)) { Text("Excused") }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
