@@ -1,10 +1,10 @@
 package io.github.sonothamin.qiyam
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Mosque
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,7 +18,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
+
+/** The latest Friday that counts: today only once it has been logged. */
+private fun lastFriday(r: Record): LocalDate {
+    val friday = r.today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY))
+    return if (friday == r.today && r.at(friday, 1) == Status.NONE) friday.minusWeeks(1) else friday
+}
 
 /**
  * How many Fridays in a row, up to now, Jumu'ah was missed or made up later as qadha.
@@ -26,9 +33,7 @@ import java.time.temporal.TemporalAdjusters
  */
 fun jumuahMissed(r: Record): Int {
     if (!fridayJumuah) return 0
-    var friday: LocalDate = r.today.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY))
-    if (friday == r.today && r.at(friday, 1) == Status.NONE) friday = friday.minusWeeks(1)
-    return generateSequence(friday) { it.minusWeeks(1) }
+    return generateSequence(lastFriday(r)) { it.minusWeeks(1) }
         .takeWhile { r.at(it, 1) == Status.MISSED || r.at(it, 1) == Status.QADHA }.count()
 }
 
@@ -40,34 +45,47 @@ fun JumuahNotice(r: Record) {
     var dismissed by remember { mutableStateOf(prefs.getString("jumuahDismissed", null)) }
     val missed = jumuahMissed(r)
     if (missed < 2 || dismissed == week) return
-    // The app's amber for caution, which is easier on the eyes than error red.
+    // Amber only marks the icon; the card itself is the same as its neighbours.
     val (soft, strong) = caution()
-    val ink = MaterialTheme.colorScheme.onSurface
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(soft)
-        .border(1.dp, strong.copy(alpha = .4f), MaterialTheme.shapes.extraLarge)
-        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // One star for each of the three Fridays; the filled ones have gone by.
-            repeat(3) { i ->
-                Box(Modifier.size(24.dp).background(if (i < missed) strong else strong.copy(alpha = .2f), Khatam))
+    val c = MaterialTheme.colorScheme
+    // The last three of the run, oldest first; with two, the third place is the coming Friday.
+    val first = lastFriday(r).minusWeeks(minOf(missed, 3) - 1L)
+    val day = DateTimeFormatter.ofPattern("d MMM")
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = quietCard()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Mark(Icons.Rounded.Mosque, 48.dp, soft, strong)
+                Text(tr("{0} Jumu’ahs missed in a row", missed), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge)
+                IconButton({
+                    prefs.edit { putString("jumuahDismissed", week) }
+                    dismissed = week
+                }) { Icon(Icons.Rounded.Close, tr("Dismiss")) }
             }
-            Spacer(Modifier.weight(1f))
-            IconButton({
-                prefs.edit { putString("jumuahDismissed", week) }
-                dismissed = week
-            }) { Icon(Icons.Rounded.Close, tr("Dismiss"), tint = strong) }
+            Row(Modifier.fillMaxWidth()) {
+                repeat(3) { i ->
+                    val friday = first.plusWeeks(i.toLong())
+                    val coming = i >= missed
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusBadge(if (coming) Status.NONE else r.at(friday, 1), 40, locked = coming)
+                        Text(Lang.digits(friday.format(day)), style = MaterialTheme.typography.labelSmall,
+                            color = c.onSurfaceVariant)
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(c.surfaceContainerHigh)
+                .padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Naskh, not the display Kufi: it places the vowel marks of a quotation properly.
+                Text("مَنْ تَرَكَ ثَلاَثَ جُمَعٍ تَهَاوُنًا بِهَا طَبَعَ اللَّهُ عَلَى قَلْبِهِ", Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Rtl,
+                        lineHeight = 44.sp), textAlign = TextAlign.Center)
+                Text(tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”"),
+                    style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                Text(tr("Sunan an-Nasa’i 1369 · Hasan (Darussalam)"), color = c.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall)
+            }
         }
-        Text(tr("{0} Jumu’ahs missed in a row", missed), color = strong, style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center)
-        Text("مَنْ تَرَكَ ثَلاَثَ جُمَعٍ تَهَاوُنًا بِهَا طَبَعَ اللَّهُ عَلَى قَلْبِهِ", Modifier.fillMaxWidth(), color = ink,
-            style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Rtl,
-                lineHeight = 44.sp), textAlign = TextAlign.Center)
-        Box(Modifier.size(12.dp).background(strong, Khatam))
-        Text(tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”"),
-            color = ink, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        Text(tr("Sunan an-Nasa’i 1369 · Hasan (Darussalam)"), color = ink.copy(alpha = .7f),
-            style = MaterialTheme.typography.labelSmall)
     }
 }
