@@ -15,10 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
@@ -98,9 +99,12 @@ fun Qibla(place: City) {
                 moveTo(center.x, -6.dp.toPx()); lineTo(center.x - 10.dp.toPx(), -26.dp.toPx())
                 lineTo(center.x + 10.dp.toPx(), -26.dp.toPx()); close()
             }, if (aligned) c.primary else c.onSurface)
+            // The dial is inset, leaving the Kaaba an orbit of its own outside the rim.
+            val dial = r * .77f
+            val unit = dial / .92f
             // The dial stays dark in both states; lining up only lights its rim.
-            drawCircle(c.surfaceContainerHigh, r * .92f)
-            drawCircle(if (aligned) c.primary else c.outlineVariant, r * .92f,
+            drawCircle(c.surfaceContainerHigh, dial)
+            drawCircle(if (aligned) c.primary else c.outlineVariant, dial,
                 style = Stroke(if (aligned) 6.dp.toPx() else 2.dp.toPx()))
             rotate(-turn) {
                 // A tick every 6 degrees, longer every 30.
@@ -108,33 +112,31 @@ fun Qibla(place: City) {
                     val long = i % 5 == 0
                     rotate(i * 6f) {
                         drawLine(if (long) c.onSurfaceVariant else c.outlineVariant,
-                            Offset(center.x, center.y - r * .86f),
-                            Offset(center.x, center.y - r * if (long) .78f else .82f),
+                            Offset(center.x, center.y - unit * .86f),
+                            Offset(center.x, center.y - unit * if (long) .78f else .82f),
                             (if (long) 2.dp else 1.dp).toPx(), StrokeCap.Round)
                     }
                 }
                 // A faint eight-point rosette at the heart.
                 listOf(.44f, .30f).forEach { size ->
-                    drawPath(Path().apply { khatam(center, r * size) }, c.outlineVariant, style = Stroke(1.dp.toPx()))
+                    drawPath(Path().apply { khatam(center, unit * size) }, c.outlineVariant, style = Stroke(1.dp.toPx()))
                 }
                 listOf("N", "E", "S", "W").forEachIndexed { i, s ->
                     rotate(i * 90f) {
                         val t = text.measure(s, letter)
-                        drawText(t, topLeft = Offset(center.x - t.size.width / 2, center.y - r * .72f))
+                        drawText(t, topLeft = Offset(center.x - t.size.width / 2, center.y - unit * .72f))
                     }
                 }
                 rotate(bearing) {
-                    drawLine(c.primary, center, Offset(center.x, center.y - r * .5f), 6.dp.toPx(), StrokeCap.Round)
-                    // The Kaaba: a dark cube with its gold band, edged in gold to show on a dark dial.
-                    val side = r * .18f
-                    val corner = Offset(center.x - side / 2, center.y - r * 1.01f)
-                    val gold = Color(0xFFD4AF37)
-                    drawRect(Color(0xFF111111), corner, Size(side, side))
-                    drawRect(gold, corner.copy(y = corner.y + side * .22f), Size(side, side * .14f))
-                    drawRect(gold, corner, Size(side, side), style = Stroke(1.5.dp.toPx()))
+                    drawLine(c.primary, center, Offset(center.x, center.y - unit * .5f), 6.dp.toPx(), StrokeCap.Round)
                 }
                 drawCircle(c.primary, 8.dp.toPx())
             }
+            // Placed by angle and never rotated, so the Kaaba always stands upright.
+            val angle = Math.toRadians((bearing - turn).toDouble())
+            val at = center + Offset(sin(angle).toFloat(), -cos(angle).toFloat()) * (r * .89f)
+            if (aligned) drawPath(Path().apply { khatam(at, r * .13f) }, c.primary.copy(alpha = .35f))
+            kaaba(at, r * .17f)
         }
         Text(if (sensor == null) tr("{0}° from north", bearing.roundToInt())
             else if (aligned) tr("Facing the Qibla")
@@ -147,4 +149,38 @@ fun Qibla(place: City) {
             color = if (unsure) c.error else c.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
     }
+}
+
+/** The Kaaba seen from a corner: black cube, gold band and door. [width] is corner to corner. */
+private fun DrawScope.kaaba(at: Offset, width: Float) {
+    val gold = Color(0xFFE0B94F)
+    val half = width / 2
+    val slant = width * .2f
+    val tall = width * .72f
+    val front = Offset(at.x, at.y - tall / 2 + slant)
+    val left = Offset(at.x - half, at.y - tall / 2)
+    val right = Offset(at.x + half, at.y - tall / 2)
+    val back = Offset(at.x, at.y - tall / 2 - slant)
+
+    fun shape(vararg p: Offset) = Path().apply {
+        moveTo(p[0].x, p[0].y)
+        p.drop(1).forEach { lineTo(it.x, it.y) }
+        close()
+    }
+    // A strip of a side face: [u0]..[u1] along its top edge, [v0]..[v1] down its height.
+    fun patch(from: Offset, to: Offset, u0: Float, u1: Float, v0: Float, v1: Float): Path {
+        fun point(u: Float, v: Float) = from + (to - from) * u + Offset(0f, tall * v)
+        return shape(point(u0, v0), point(u1, v0), point(u1, v1), point(u0, v1))
+    }
+
+    drawPath(patch(left, front, 0f, 1f, 0f, 1f), Color(0xFF121212))
+    drawPath(patch(front, right, 0f, 1f, 0f, 1f), Color(0xFF262626))
+    drawPath(shape(back, right, front, left), Color(0xFF454545))
+    drawPath(patch(left, front, 0f, 1f, .2f, .34f), gold)
+    drawPath(patch(front, right, 0f, 1f, .2f, .34f), gold)
+    drawPath(patch(front, right, .3f, .64f, .52f, .94f), gold)
+    // A gold edge keeps the silhouette clear on a dark ground.
+    val down = Offset(0f, tall)
+    drawPath(shape(back, right, right + down, front + down, left + down, left), gold,
+        style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
 }

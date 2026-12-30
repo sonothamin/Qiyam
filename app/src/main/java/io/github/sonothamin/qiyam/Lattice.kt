@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * A tiled lattice, barely there across the screen and clearer toward the top end corner
- * (top right, or top left in right-to-left languages).
+ * A faint tiled lattice in the top end corner (top right, or top left in right-to-left
+ * languages), gone before it reaches the headings or the content below.
  */
 @Composable
 fun Modifier.lattice(): Modifier {
@@ -43,13 +43,13 @@ fun Modifier.lattice(): Modifier {
     }
     return clipToBounds().drawBehind {
         val corner = Offset(if (layoutDirection == LayoutDirection.Rtl) 0f else size.width, 0f)
-        val reach = size.maxDimension * .7f
+        val reach = size.minDimension
 
         // The lattice, showing only as strongly as the gradient allows.
         fun shade(alpha: Float) = Color.Black.copy(alpha = alpha)
         drawContext.canvas.saveLayer(size.toRect(), Paint())
         drawRect(tile)
-        drawRect(Brush.radialGradient(0f to shade(.16f), .25f to shade(.085f), .5f to shade(.025f), 1f to shade(.01f),
+        drawRect(Brush.radialGradient(0f to shade(.09f), .35f to shade(.04f), .65f to shade(.012f), 1f to shade(0f),
             center = corner, radius = reach), blendMode = BlendMode.DstIn)
         drawContext.canvas.restore()
     }
