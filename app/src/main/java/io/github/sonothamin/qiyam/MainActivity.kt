@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
                                     if (s != Status.NONE && running(cfg, d, p))
                                         getSystemService(android.app.NotificationManager::class.java).cancel(p)
                                 })
-                            2 -> InsightsScreen(cfg, db, version + resumes, edit)
+                            2 -> InsightsScreen(cfg, db, version + resumes, edit) { tab = 1 }
                             3 -> Qibla(cfg.here ?: place)
                             else -> Settings(cfg, ::save, db, { tab = 0 }) { version++ }
                         }

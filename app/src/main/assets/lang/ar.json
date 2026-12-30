@@ -244,5 +244,8 @@
   "Longest streak": "أطول سلسلة",
   "Most consistent day": "أكثر الأيام انتظامًا",
   "{0}% on time": "{0}% في الوقت",
-  "See your prayer patterns and progress.": "تابع نمط صلاتك وتقدمك."
+  "See your prayer patterns and progress.": "تابع نمط صلاتك وتقدمك.",
+  "All": "الكل",
+  "No prayers logged yet": "لم تُسجَّل أي صلاة بعد",
+  "Log a prayer": "سجّل صلاة"
 }

@@ -242,5 +242,8 @@
   "Longest streak": "দীর্ঘতম ধারা",
   "Most consistent day": "সবচেয়ে নিয়মিত দিন",
   "{0}% on time": "{0}% সময়মতো",
-  "See your prayer patterns and progress.": "আপনার নামাজের ধারা ও অগ্রগতি দেখুন।"
+  "See your prayer patterns and progress.": "আপনার নামাজের ধারা ও অগ্রগতি দেখুন।",
+  "All": "সব",
+  "No prayers logged yet": "এখনো কোনো নামাজ লগ করা হয়নি",
+  "Log a prayer": "নামাজ লগ করুন"
 }

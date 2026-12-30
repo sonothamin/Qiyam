@@ -70,7 +70,8 @@ class Record(private val log: Map<LocalDate, List<Status>>, val today: LocalDate
 }
 
 @Composable
-fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
+fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
+                   openLog: () -> Unit) {
     val r = rememberRecord(cfg, db, version)
     val c = MaterialTheme.colorScheme
     var all by rememberSaveable { mutableIntStateOf(0) }
@@ -97,15 +98,24 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     val date = DateTimeFormatter.ofPattern("d MMM y")
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(colors = clearBar(), title = { Column {
-            Text(tr("Insights"), style = MaterialTheme.typography.titleLarge)
-            Text(tr("See your prayer patterns and progress."), style = MaterialTheme.typography.bodySmall,
-                color = c.onSurfaceVariant)
-        } })
+        TopAppBar(colors = clearBar(), title = { Text(tr("Insights")) }, actions = {
+            if (r.first != null) SingleChoiceSegmentedButtonRow(Modifier.padding(end = 12.dp)) {
+                listOf("Month", "All").forEachIndexed { i, label ->
+                    SegmentedButton(all == i, { all = i; picked = null }, SegmentedButtonDefaults.itemShape(i, 2),
+                        icon = {}) { Text(tr(label)) }
+                }
+            }
+        })
+        // With nothing logged there is nothing to chart: say so, rather than draw empty charts.
+        if (r.first == null) Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+            Icon(Icons.Rounded.BarChart, null, Modifier.size(64.dp), tint = c.primary)
+            Text(tr("No prayers logged yet"), Modifier.padding(16.dp), style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center)
+            Button(openLog) { Text(tr("Log a prayer")) }
+        } else
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             JumuahNotice(r)
-            Segments(listOf(tr("This month"), tr("All time")), all) { all = it; picked = null }
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val tile = Modifier.weight(1f).fillMaxHeight()
                 Fact(tile, tr("{0} days", r.streak), tr("Current streak")) { Icon(Icons.Rounded.LocalFireDepartment, null) }
@@ -125,7 +135,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     val logged = (0..4).map { r.at(d, it) }
                     val score = (logged.count { it == Status.PRAYED } + logged.count { it == Status.QADHA } * .5f) / 5
                     val color = if (score > 0) c.primary.copy(alpha = .2f + .8f * score)
-                        else c.surfaceContainerHighest
+                        else c.onSurface.copy(alpha = if (d > r.today) .04f else .12f)
                     val spoken = d.format(date) + ", " + logged.count { it.done() } + "/5"
                     Box(modifier.clip(MaterialTheme.shapes.extraSmall).background(color)
                         .then(if (d == (picked ?: r.today)) Modifier.border(2.dp, c.onSurface, MaterialTheme.shapes.extraSmall) else Modifier)
@@ -175,7 +185,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     Text(p.format(date), style = MaterialTheme.typography.labelLarge)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         repeat(5) { i ->
-                            Column(Modifier.clip(MaterialTheme.shapes.medium).clickable { edit(p, i) },
+                            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable { edit(p, i) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 StatusBadge(r.at(p, i), 40, CircleShape)
                                 Text(prayerName(i, p), style = MaterialTheme.typography.labelSmall)

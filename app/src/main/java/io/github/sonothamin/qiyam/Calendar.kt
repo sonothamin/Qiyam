@@ -90,32 +90,39 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
     if (makeUp) return MakeUp(owed, db, set) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Log")) }, colors = clearBar(), actions = {
-            FilledTonalIconToggleButton(monthly, { monthly = it }) { Icon(Icons.Rounded.DateRange, tr("Month")) }
-        })
+        TopAppBar(title = { Text(tr("Log")) }, colors = clearBar())
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (owed.isNotEmpty()) Tile(Icons.Rounded.Refresh, tr("To make up"), tr("{0} missed", owed.size)) { makeUp = true }
+            val scope = rememberCoroutineScope()
+            val from = weekOf(today).minusWeeks((WEEKS - 1 - pager.currentPage).toLong())
+            val short = DateTimeFormatter.ofPattern("d MMM")
+            val long = DateTimeFormatter.ofPattern("MMMM y")
+            // Arrows and the dates on show say that what is below can be moved through.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ if (monthly) month = month.minusMonths(1)
+                    else scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                    enabled = monthly || pager.currentPage > 0) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr(if (monthly) "Previous month" else "Previous week")) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (monthly) month.format(long) else "${from.format(short)} – ${from.plusDays(6).format(short)}",
+                        style = MaterialTheme.typography.titleMedium)
+                    // The Hijri months the grid runs across.
+                    if (monthly) Text(listOf(month.atDay(1), month.atEndOfMonth())
+                        .map { long.format(HijrahDate.from(it)) }.distinct().joinToString(" – "),
+                        style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                }
+                IconButton({ if (monthly) month = month.plusMonths(1)
+                    else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                    enabled = if (monthly) month < YearMonth.from(today) else pager.currentPage < WEEKS - 1) {
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr(if (monthly) "Next month" else "Next week")) }
+                FilledTonalIconToggleButton(monthly, { monthly = it }) { Icon(Icons.Rounded.DateRange, tr("Month")) }
+            }
             if (monthly) {
             Card(shape = MaterialTheme.shapes.extraLarge) {
                 Column(Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton({ month = month.minusMonths(1) }) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Previous month")) }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(month.format(DateTimeFormatter.ofPattern("MMMM y")),
-                                style = MaterialTheme.typography.titleLarge)
-                            // The Hijri months this grid runs across.
-                            Text(listOf(month.atDay(1), month.atEndOfMonth()).map {
-                                DateTimeFormatter.ofPattern("MMMM y").format(HijrahDate.from(it))
-                            }.distinct().joinToString(" – "), style = MaterialTheme.typography.bodySmall,
-                                color = c.onSurfaceVariant)
-                        }
-                        IconButton({ month = month.plusMonths(1) }, enabled = month < YearMonth.from(today)) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Next month")) }
-                    }
                     // Faint and small, set apart from the title so they read as column heads, not dates.
-                    Row(Modifier.padding(top = 20.dp, bottom = 4.dp)) {
+                    Row(Modifier.padding(bottom = 4.dp)) {
                         listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.weight(1f), Alignment.Center) {
                             Text(java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.NARROW, Lang.locale),
                                 style = MaterialTheme.typography.labelMedium,
@@ -167,23 +174,7 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                     }
                 }
             }
-            } else Column {
-                // Arrows and the dates on show say that the week below can be swiped.
-                val scope = rememberCoroutineScope()
-                val from = weekOf(today).minusWeeks((WEEKS - 1 - pager.currentPage).toLong())
-                val short = DateTimeFormatter.ofPattern("d MMM")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                        enabled = pager.currentPage > 0) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Previous week")) }
-                    Text("${from.format(short)} – ${from.plusDays(6).format(short)}", Modifier.weight(1f),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        style = MaterialTheme.typography.titleMedium)
-                    IconButton({ scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                        enabled = pager.currentPage < WEEKS - 1) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Next week")) }
-                }
-                HorizontalPager(pager) { p ->
+            } else HorizontalPager(pager) { p ->
                 val start = weekOf(today).minusWeeks((WEEKS - 1 - p).toLong())
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(7) { n ->
@@ -200,7 +191,6 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                         }
                     }
                 }
-            }
             }
             Text(picked.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
             Group {
