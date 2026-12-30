@@ -78,11 +78,12 @@ fun JumuahNotice(r: Record) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val quote = tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”")
                 // The warning itself is stressed: from Allah to the end of the sentence.
-                val from = listOf("Allah", "الله").map { quote.indexOf(it) }.firstOrNull { it >= 0 } ?: -1
+                // Arabic, which gets the hadith in its own words, is left unstyled.
+                val from = quote.indexOf("Allah")
                 androidx.compose.material3.Text(buildAnnotatedString {
                     append(quote)
                     if (from >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic),
-                        from, quote.trimEnd('”', '»', '"', '.', '۔', '।').length)
+                        from, quote.trimEnd('”', '.').length)
                 }, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 Text(tr("Sunan an-Nasa’i 1369 · Hasan (Darussalam)"), color = c.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall)
