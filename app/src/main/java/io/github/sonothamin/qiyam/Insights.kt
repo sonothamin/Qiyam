@@ -348,20 +348,8 @@ private fun Patterns(r: Record) {
         val recent = r.days(r.today.minusDays(29))
         Top(r, recent, Status.MISSED, tr("Most missed, last 30 days"))
         Top(r, recent, Status.QADHA, tr("Most qadha, last 30 days"))
-        Stat("${recent.count { r.full(it) }}", tr("full days in the last 30"), Modifier.fillMaxWidth())
+        Bento(r, recent)
     }
-
-    if (r.tracked >= 28) {
-        // Rates, not totals, as some weekdays occur more often than others in the span.
-        val past = r.days(r.today.minusDays(90), r.today.minusDays(1)).groupBy { it.dayOfWeek }
-        fun name(d: java.time.DayOfWeek) = d.getDisplayName(TextStyle.FULL, Lang.locale)
-        val day = past.mapValues { (_, ds) -> r.count(ds) { it == Status.MISSED }.toFloat() / ds.size }.worst()
-        val pair = past.flatMap { (w, ds) -> (0..4).map { i ->
-            (w to i) to ds.count { r.at(it, i) == Status.MISSED }.toFloat() / ds.size } }.toMap().worst()
-        if (day != null) Stat(name(day), tr("weakest day"), Modifier.fillMaxWidth())
-        if (pair != null) Stat("${name(pair.first)} ${if (fridayJumuah && pair.first == java.time.DayOfWeek.FRIDAY && pair.second == 1) tr("Jumu’ah") else tr(PRAYERS[pair.second])}", tr("slips most often"), Modifier.fillMaxWidth())
-    }
-
     if (r.tracked >= 60) {
         // The same number of days in each month.
         val before = start.minusMonths(1)
@@ -377,6 +365,33 @@ private fun Patterns(r: Record) {
 }
 
 /** The prayer marked [status] most often; every one of them when they tie. Nothing if there are none. */
+/** Full days in a tall tile, with the weekday patterns stacked beside it once there are enough weeks. */
+@Composable
+private fun Bento(r: Record, recent: List<LocalDate>) {
+    // Rates, not totals, as some weekdays occur more often than others in the span.
+    val past = if (r.tracked < 28) emptyMap() else
+        r.days(r.today.minusDays(90), r.today.minusDays(1)).groupBy { it.dayOfWeek }
+    fun name(d: java.time.DayOfWeek) = d.getDisplayName(TextStyle.FULL, Lang.locale)
+    val day = past.mapValues { (_, ds) -> r.count(ds) { it == Status.MISSED }.toFloat() / ds.size }.worst()
+    val pair = past.flatMap { (w, ds) -> (0..4).map { i ->
+        (w to i) to ds.count { r.at(it, i) == Status.MISSED }.toFloat() / ds.size } }.toMap().worst()
+    val small = MaterialTheme.typography.titleLarge
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Stat("${recent.count { r.full(it) }}", tr("full days in the last 30"), Modifier.weight(1f).fillMaxHeight(),
+            MaterialTheme.typography.displayMedium)
+        if (day != null || pair != null) Column(Modifier.weight(1f).fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val tile = Modifier.fillMaxWidth().weight(1f)
+            if (day != null) Stat(name(day), tr("weakest day"), tile, small)
+            if (pair != null) {
+                val (w, i) = pair
+                val jumuah = fridayJumuah && w == java.time.DayOfWeek.FRIDAY && i == 1
+                Stat("${name(w)}\n${tr(if (jumuah) "Jumu’ah" else PRAYERS[i])}", tr("slips most often"), tile, small)
+            }
+        }
+    }
+}
+
 @Composable
 private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String) {
     val counts = (0..4).map { i -> days.count { r.at(it, i) == status } }
@@ -393,10 +408,11 @@ private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String)
 }
 
 @Composable
-private fun Stat(value: String, label: String, modifier: Modifier) =
+private fun Stat(value: String, label: String, modifier: Modifier,
+                 style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineMedium) =
     Card(modifier, shape = MaterialTheme.shapes.large, colors = quietCard()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineMedium)
+        Column(Modifier.fillMaxHeight().padding(16.dp), verticalArrangement = Arrangement.Center) {
+            Text(value, style = style)
             Text(label, style = MaterialTheme.typography.bodyMedium)
         }
     }
