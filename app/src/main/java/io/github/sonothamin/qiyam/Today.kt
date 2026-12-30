@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter
 
 private fun left(from: ZonedDateTime, to: ZonedDateTime): String {
     val m = (Duration.between(from, to).seconds + 59) / 60
-    return if (m >= 60) tr("{0}h {1}m", m / 60, m % 60) else tr("{0}m", m)
+    return span(m)
 }
 
 /** What is on now: its name, the time left, and the button to log it. */

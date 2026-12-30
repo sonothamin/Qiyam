@@ -83,7 +83,7 @@ fun MethodPicker(cfg: Config, pick: (Int) -> Unit, close: () -> Unit) {
                         val diff = Duration.between(inUse.prayers[p], day.prayers[p]).toMinutes()
                         Column(Modifier.width(78.dp), horizontalAlignment = Alignment.End) {
                             Text(day.prayers[p].clock(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            if (diff != 0L) Text(if (diff > 0) "+${diff}m" else "−${-diff}m",
+                            if (diff != 0L) Text((if (diff > 0) "+" else "−") + span(kotlin.math.abs(diff)),
                                 style = MaterialTheme.typography.labelMedium, color = c.tertiary)
                         }
                     }
