@@ -131,14 +131,14 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             }
 
             Panel(tr("Prayer activity")) {
-                // Prayers down the side, dates across, newest at the end. A star is jama’ah.
+                // Prayers down the side, dates across, newest at the end. A six-sided cookie is jama’ah.
                 val dark = c.surface.luminance() < .5f
                 val prayed = if (dark) Color(0xFF7FA98D) else Color(0xFF4F7D61)
                 val qadha = if (dark) Color(0xFFC2A878) else Color(0xFF9C7F4A)
                 val missed = if (dark) Color(0xFFA97874) else Color(0xFFB5706A)
                 val none = c.onSurface.copy(alpha = .08f)
                 val square = MaterialTheme.shapes.extraSmall
-                val together = Star
+                val together = MaterialShapes.Cookie6Sided.toShape()
                 fun fill(st: Status) = when (st) {
                     Status.PRAYED, Status.JAMAAH -> prayed
                     Status.QADHA -> qadha
@@ -202,7 +202,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                             Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
                                 .combinedClickable(onLongClick = { jamaah(p, i) }) { edit(p, i) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                StatusBadge(r.at(p, i), 40, if (r.at(p, i) == Status.JAMAAH) together else CircleShape)
+                                StatusBadge(r.at(p, i), 40)
                                 Text(prayerName(i, p), style = MaterialTheme.typography.labelSmall)
                             }
                         }
@@ -308,20 +308,6 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             }
         }
     }
-}
-
-/** A plump five-point star, still readable at the size of a heatmap cell. */
-private val Star = androidx.compose.foundation.shape.GenericShape { size, _ ->
-    val outer = size.minDimension * .525f
-    repeat(10) { i ->
-        val r = if (i % 2 == 0) outer else outer * .52f
-        val a = i * Math.PI / 5 - Math.PI / 2
-        // Set a little low, as a five-point star reaches further up than down.
-        val x = size.width / 2 + r * kotlin.math.cos(a).toFloat()
-        val y = size.height * .55f + r * kotlin.math.sin(a).toFloat()
-        if (i == 0) moveTo(x, y) else lineTo(x, y)
-    }
-    close()
 }
 
 @Composable
