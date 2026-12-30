@@ -134,10 +134,10 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                         Row {
                             for (i in 0..6) {
                                 val d = week.getOrNull(i)
-                                Box(Modifier.weight(1f).aspectRatio(1f).padding(3.dp)) {
+                                Box(Modifier.weight(1f).height(42.dp), Alignment.Center) {
                                     if (d != null) {
                                         // A ring in five parts, one for each prayer, clockwise from Fajr.
-                                        Box(Modifier.fillMaxSize().clip(CircleShape)
+                                        Box(Modifier.size(38.dp).clip(CircleShape)
                                             .background(if (d == picked) c.primaryContainer else Color.Transparent)
                                             .clickable(enabled = d <= today) { picked = d }
                                             // The ring is colour only, so say it too.
@@ -193,21 +193,15 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                 }
             }
             Text(picked.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
-            Group {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 val starts = city?.takeIf { picked == today }?.let { day(it, cfg.hanafi, today, cfg.calc).starts }
-                repeat(5) { i ->
+                PRAYERS.forEachIndexed { i, _ ->
                     val open = starts == null || !starts[i].isAfter(now)
-                    val status = record.at(picked, i)
-                    Surface(shape = itemShape(), color = c.surfaceContainer) {
-                        Row(Modifier.fillMaxWidth()
-                            .combinedClickable(enabled = open, onLongClick = { jamaah(picked, i) }) { edit(picked, i) }
-                            .padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            StatusBadge(status, 40, CircleShape, locked = !open)
-                            Text(prayerName(i, picked), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            if (status != Status.NONE) Text(tr(status.label), style = MaterialTheme.typography.labelLarge,
-                                color = c.onSurfaceVariant)
-                        }
+                    Column(Modifier.clip(MaterialTheme.shapes.large)
+                        .combinedClickable(enabled = open, onLongClick = { jamaah(picked, i) }) { edit(picked, i) },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        StatusBadge(record.at(picked, i), 56, locked = !open)
+                        Text(prayerName(i, picked), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
