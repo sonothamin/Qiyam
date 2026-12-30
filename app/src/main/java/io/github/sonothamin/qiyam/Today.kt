@@ -31,7 +31,7 @@ private fun left(from: ZonedDateTime, to: ZonedDateTime): String {
 /** What is on now: its name, the time left, and the button to log it. */
 @Composable
 private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, gapStart: ZonedDateTime,
-                 next: Window, status: Status?, edit: (LocalDate, Int) -> Unit) {
+                 next: Window, bans: List<Forbidden>, status: Status?, edit: (LocalDate, Int) -> Unit) {
     val c = MaterialTheme.colorScheme
     val shown = current ?: next
     val from = forbidden?.from ?: current?.start ?: gapStart
@@ -52,14 +52,23 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(left(now, to), style = MaterialTheme.typography.displayMedium, color = c.onSurface)
-                Text("${from.clock()} – ${to.clock()}", style = MaterialTheme.typography.bodyMedium,
-                    color = c.onSurfaceVariant)
+                // Between prayers, the gap's hours would read as a waqt: warn of the next ban instead.
+                val ban = bans.firstOrNull { it.from.isAfter(now) && it.from.isBefore(to) }
+                Text(when {
+                    current != null || forbidden != null -> "${from.clock()} – ${to.clock()}"
+                    ban != null -> tr("Forbidden in {0}", left(now, ban.from))
+                    else -> tr("At {0}", to.clock())
+                }, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
             }
             if (current != null && status != null) Button({ edit(current.date, current.prayer) },
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = paper)) {
                 Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (status == Status.NONE) tr("Log") else tr(status.label))
+            } else if (forbidden != null) Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NoEntry(18.dp)
+                Text(tr("Forbidden"), style = MaterialTheme.typography.labelLarge, color = accent)
             }
         }
         // The time remaining in what is on now; it drains as the waqt runs out.
@@ -130,7 +139,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
         } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Hero(now, forbidden, current, gapStart, upcoming, status, edit)
+            Hero(now, forbidden, current, gapStart, upcoming, today.forbidden, status, edit)
             Spacer(Modifier.height(16.dp))
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PRAYERS.forEachIndexed { i, p ->

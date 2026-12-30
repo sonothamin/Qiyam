@@ -222,5 +222,7 @@
  "@digits": "۰۱۲۳۴۵۶۷۸۹",
   "Coffee": "کافی",
   "Review": "رائے",
-  "Share": "شیئر"
+  "Share": "شیئر",
+ "Forbidden": "ممنوع",
+ "Forbidden in {0}": "{0} بعد ممنوع وقت"
 }
