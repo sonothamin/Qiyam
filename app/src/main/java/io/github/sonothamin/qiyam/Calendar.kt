@@ -119,7 +119,7 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                 FilledTonalIconToggleButton(monthly, { monthly = it }) { Icon(Icons.Rounded.DateRange, tr("Month")) }
             }
             if (monthly) {
-            Card(shape = MaterialTheme.shapes.extraLarge) {
+            Card(shape = MaterialTheme.shapes.extraLarge, colors = quietCard()) {
                 Column(Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
                     // Faint and small, set apart from the title so they read as column heads, not dates.
                     Row(Modifier.padding(bottom = 4.dp)) {

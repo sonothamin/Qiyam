@@ -1,4 +1,5 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package io.github.sonothamin.qiyam
 
 import androidx.compose.foundation.pager.HorizontalPager
@@ -130,66 +131,67 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             }
 
             Panel(tr("Prayer activity")) {
-                // GitHub's greens: a column a week, newest at the end. A circle is a day with jama’ah.
-                val greens = if (c.surface.luminance() < .5f)
-                    listOf(Color(0xFF0E4429), Color(0xFF006D32), Color(0xFF26A641), Color(0xFF39D353), Color(0xFF7EE787))
-                    else listOf(Color(0xFF9BE9A8), Color(0xFF40C463), Color(0xFF30A14E), Color(0xFF216E39), Color(0xFF0E4429))
-                val none = c.onSurface.copy(alpha = .1f)
+                // Prayers down the side, dates across, newest at the end. A circle is jama’ah.
+                val dark = c.surface.luminance() < .5f
+                val prayed = if (dark) Color(0xFF7FA98D) else Color(0xFF4F7D61)
+                val qadha = if (dark) Color(0xFFC2A878) else Color(0xFF9C7F4A)
+                val missed = if (dark) Color(0xFFA97874) else Color(0xFFB5706A)
+                val none = c.onSurface.copy(alpha = .08f)
                 val square = MaterialTheme.shapes.extraSmall
-                fun initial(w: Int) = java.time.DayOfWeek.of(w).getDisplayName(TextStyle.NARROW, Lang.locale)
-                // At least 18 weeks, so a new log still fills the card.
-                val from = minOf(weekOf(r.first ?: r.today), weekOf(r.today).minusWeeks(17))
-                val weeks = ChronoUnit.WEEKS.between(from, weekOf(r.today)).toInt() + 1
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Spacer(Modifier.height(16.dp))
-                        listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.height(16.dp), Alignment.Center) {
-                            Text(initial(it), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) } }
+                fun fill(st: Status) = when (st) {
+                    Status.PRAYED, Status.JAMAAH -> prayed
+                    Status.QADHA -> qadha
+                    Status.MISSED -> missed
+                    Status.EXCUSED -> c.outline
+                    Status.NONE -> none
+                }
+                // At least two weeks, so the first days of a month still fill the card.
+                val count = ChronoUnit.DAYS.between(if (all == 1) r.first ?: r.today else month, r.today).toInt()
+                    .coerceAtLeast(13) + 1
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Spacer(Modifier.height(32.dp))
+                        PRAYERS.forEach { Box(Modifier.height(20.dp), Alignment.CenterStart) {
+                            Text(tr(it), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) } }
                     }
-                    LazyRow(reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        items(weeks) { back ->
-                            val start = weekOf(r.today).minusWeeks(back.toLong())
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                val turn = start.plusDays(6)
-                                Box(Modifier.size(16.dp)) {
-                                    if (turn.dayOfMonth <= 7) Text(turn.month.getDisplayName(TextStyle.SHORT, Lang.locale),
-                                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                    LazyRow(Modifier.weight(1f), reverseLayout = true,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+                        items(count) { back ->
+                            val day = r.today.minusDays(back.toLong())
+                            val spoken = day.format(date) + ": " + (0..4).joinToString { i ->
+                                "${tr(PRAYERS[i])} ${tr(r.at(day, i).label)}" }
+                            Column(Modifier.clip(square)
+                                .background(if (day == picked) c.onSurface.copy(alpha = .14f) else Color.Transparent)
+                                .clickable { picked = day }.semantics { contentDescription = spoken },
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Column(Modifier.size(20.dp, 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    // The month is named over its first day, and over the oldest one shown.
+                                    Text(if (day.dayOfMonth == 1 || back == count - 1)
+                                            day.month.getDisplayName(TextStyle.SHORT, Lang.locale) else "",
+                                        Modifier.height(16.dp).wrapContentWidth(unbounded = true),
                                         style = MaterialTheme.typography.labelSmall, softWrap = false)
+                                    Text(Lang.digits("${day.dayOfMonth}"), style = MaterialTheme.typography.labelSmall,
+                                        color = c.onSurfaceVariant)
                                 }
-                                repeat(7) { n ->
-                                    val day = start.plusDays(n.toLong())
-                                    if (day > r.today) Spacer(Modifier.size(16.dp)) else {
-                                        val logged = (0..4).map { r.at(day, it) }
-                                        val done = logged.count { it.done() }
-                                        val together = logged.count { it == Status.JAMAAH }
-                                        val shape = if (together > 0) CircleShape else square
-                                        // One shade for each prayer of the five.
-                                        val color = if (done == 0) none else greens[done - 1]
-                                        val spoken = "${day.format(date)}, $done/5, ${tr("Jama’ah")} $together"
-                                        Box(Modifier.size(16.dp).clip(shape).background(color)
-                                            .then(if (day == picked) Modifier.border(2.dp, c.onSurface, shape) else Modifier)
-                                            .clickable { picked = day }
-                                            .semantics { contentDescription = spoken })
-                                    }
+                                repeat(5) { i ->
+                                    val st = r.at(day, i)
+                                    Box(Modifier.size(20.dp).background(fill(st),
+                                        if (st == Status.JAMAAH) CircleShape else square))
                                 }
                             }
                         }
                     }
                 }
-                Text(tr("Prayers each day"), style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    (listOf(none) + greens).forEachIndexed { n, color ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(16.dp).background(color, square))
-                            Text(Lang.digits("$n"), style = MaterialTheme.typography.labelSmall)
+                FlowRow(Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(Status.PRAYED, Status.JAMAAH, Status.QADHA, Status.MISSED, Status.EXCUSED).forEach { st ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(12.dp).background(fill(st), if (st == Status.JAMAAH) CircleShape else square))
+                            Text(tr(st.label), style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(14.dp).background(greens[2], square))
-                    Text(tr("Alone"), Modifier.padding(end = 12.dp), style = MaterialTheme.typography.labelSmall)
-                    Box(Modifier.size(14.dp).background(greens[2], CircleShape))
-                    Text(tr("Jama’ah"), style = MaterialTheme.typography.labelSmall)
                 }
                 // The tapped day. A prayer opens the logging drawer.
                 picked?.let { p ->
@@ -207,8 +209,8 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                 }
             }
 
-            Panel(tr("In jama’ah")) {
-                val together = r.count(days) { it == Status.JAMAAH }
+            val together = r.count(days) { it == Status.JAMAAH }
+            if (together > 0) Panel(tr("In jama’ah")) {
                 val made = r.count(days) { it.done() }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(Lang.digits("$together"), style = MaterialTheme.typography.displayMedium)
@@ -225,8 +227,6 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                         }
                     }
                 }
-                if (together == 0) Text(tr("Touch and hold a prayer to log it in jama’ah."),
-                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
 
             Panel(tr("Prayer breakdown")) {
@@ -311,8 +311,8 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
 
 @Composable
 private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) =
-    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = quietCard()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
@@ -320,7 +320,7 @@ private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) =
 
 @Composable
 private fun Fact(modifier: Modifier, value: String, label: String, note: String = "", icon: @Composable () -> Unit) =
-    Card(modifier, shape = MaterialTheme.shapes.large) {
+    Card(modifier, shape = MaterialTheme.shapes.large, colors = quietCard()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             icon()
             Text(value, style = MaterialTheme.typography.titleLarge)
@@ -393,9 +393,13 @@ private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String)
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) =
-    Card(modifier, shape = MaterialTheme.shapes.large) {
+    Card(modifier, shape = MaterialTheme.shapes.large, colors = quietCard()) {
         Column(Modifier.padding(16.dp)) {
             Text(value, style = MaterialTheme.typography.headlineMedium)
             Text(label, style = MaterialTheme.typography.bodyMedium)
         }
     }
+
+/** A card a step above the background, not the bright default. */
+@Composable
+fun quietCard() = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
