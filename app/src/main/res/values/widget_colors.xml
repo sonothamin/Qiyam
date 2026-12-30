@@ -5,4 +5,5 @@
     <color name="w_accent">#006A60</color>
     <color name="w_soft">#DCE9E6</color>
     <color name="w_caution">#725213</color>
+    <color name="n_missed">#BA1A1A</color>
 </resources>

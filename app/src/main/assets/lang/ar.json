@@ -181,8 +181,6 @@
  "Before a prayer's time runs out": "قبل خروج وقت الصلاة",
  "Jumu’ah warning": "تنبيه الجمعة",
  "Friday, after missed weeks": "يوم الجمعة بعد أسابيع فائتة",
- "Jumu’ah at {0}": "الجمعة في {0}",
- "You missed the last {0}": "فاتتك آخر {0}",
  "{0} in {1} min": "{0} بعد {1} دقيقة",
  "{0} time": "حان وقت {0}",
  "{0} ends in {1} min": "ينتهي وقت {0} بعد {1} دقيقة",
@@ -243,5 +241,12 @@
   "In jama’ah": "في جماعة",
   "{0}% of prayers made": "{0}% من الصلوات المؤداة",
   "Hold Prayed for jama’ah": "اضغط مطولًا على «صليت» للجماعة",
-  "Accent color": "لون التمييز"
+  "Accent color": "لون التمييز",
+  "Two Jumu’ahs missed": "فاتتك جمعتان",
+  "Next Friday is a fresh start.": "الجمعة القادمة بداية جديدة.",
+  "Jumu’ah is at {0}": "الجمعة الساعة {0}",
+  "Make this one.": "لا تفوّت هذه.",
+  "I prayed it": "صليتها",
+  "Remind me in 30 min": "ذكّرني بعد ٣٠ دقيقة",
+  "Friday reminder": "تذكير الجمعة"
 }

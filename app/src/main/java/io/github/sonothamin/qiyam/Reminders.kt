@@ -25,7 +25,9 @@ private enum class Kind(val channel: String, val title: String, val about: Strin
     ENDING("ending", "Not logged yet", "Before a prayer's time runs out", NotificationManager.IMPORTANCE_HIGH),
     JUMUAH("jumuah", "Jumu’ah warning", "Friday, after missed weeks", NotificationManager.IMPORTANCE_DEFAULT)
 }
-private class Event(val at: Long, val date: LocalDate, val prayer: Int, val kind: Kind, val start: String)
+private class Event(val at: Long, val date: LocalDate, val prayer: Int, val kind: Kind, val start: String,
+                    /** For Jumu’ah: the notice due once Asr begins, not the one before the prayer. */
+                    val asrBegun: Boolean = false)
 
 private fun events(cfg: Config): List<Event> {
     val city = cfg.here ?: return emptyList()
@@ -34,10 +36,11 @@ private fun events(cfg: Config): List<Event> {
     val clock = DateTimeFormatter.ofPattern("h:mm a")
     return (-1L..2L).flatMap { offset ->
         val d = day(city, cfg.hanafi, today.plusDays(offset), cfg.calc)
-        // An hour before Friday's prayer; post() drops it unless weeks have been missed.
-        val friday = if (cfg.jumuah && d.date.dayOfWeek == java.time.DayOfWeek.FRIDAY) listOf(
-            Event(d.starts[1].minusHours(1).toInstant().toEpochMilli(), d.date, 1, Kind.JUMUAH,
-                d.starts[1].format(clock))) else emptyList()
+        // Friday: an hour before the prayer, and again as Asr begins. JumuahAlert decides which is due.
+        val friday = if (cfg.jumuah && d.date.dayOfWeek == java.time.DayOfWeek.FRIDAY)
+            listOf(d.starts[1].minusHours(1) to false, d.starts[2] to true).map { (at, asrBegun) ->
+                Event(at.toInstant().toEpochMilli(), d.date, 1, Kind.JUMUAH, at.format(clock), asrBegun)
+            } else emptyList()
         friday + (0..4).filter { n.has(it) }.flatMap { i ->
             val start = d.starts[i].format(clock)
             fun event(at: java.time.ZonedDateTime, k: Kind) =
@@ -98,16 +101,7 @@ object Reminders {
         if (e.kind == Kind.ENDING && Db.get(ctx).day(e.date)[e.prayer] != Status.NONE) return
         val manager = ctx.getSystemService(NotificationManager::class.java)
         if (e.kind == Kind.JUMUAH) {
-            val missed = jumuahMissed(Record(Db.get(ctx).all(), e.date))
-            if (missed < 2) return
-            val insights = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java)
-                .putExtra("insights", true)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            manager.notify(10, Notification.Builder(ctx, e.kind.channel)
-                .setSmallIcon(Icon.createWithResource(ctx, R.drawable.ic_notify))
-                .setContentTitle(tr("Jumu’ah at {0}", e.start)).setContentText(tr("You missed the last {0}", missed))
-                .setContentIntent(insights).setAutoCancel(true).build())
+            JumuahAlert.show(ctx, cfg, e.date, e.asrBegun)
             return
         }
         val name = prayerName(e.prayer, e.date)
@@ -137,6 +131,7 @@ object Reminders {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Reminders.register(ctx)
+        ctx.prefs().config()
         when (intent.action) {
             FIRE -> Reminders.deliver(ctx)
             PRAYED -> {
@@ -144,8 +139,22 @@ class ReminderReceiver : BroadcastReceiver() {
                 val prayer = intent.getIntExtra("prayer", -1)
                 if (prayer !in 0..4) return
                 Db.get(ctx).set(LocalDate.parse(date), prayer, Status.PRAYED)
-                ctx.getSystemService(NotificationManager::class.java).cancel(prayer)
+                val manager = ctx.getSystemService(NotificationManager::class.java)
+                manager.cancel(prayer)
+                if (jumuah(prayer, LocalDate.parse(date))) manager.cancel(JUMUAH_ID)
+                Widgets.refresh(ctx)
             }
+            JUMUAH_PRAYED, JUMUAH_EXCUSED -> {
+                val date = LocalDate.parse(intent.getStringExtra("date") ?: return)
+                Db.get(ctx).set(date, 1, if (intent.action == JUMUAH_PRAYED) Status.PRAYED else Status.EXCUSED)
+                val manager = ctx.getSystemService(NotificationManager::class.java)
+                manager.cancel(JUMUAH_ID)
+                manager.cancel(1)
+                Widgets.refresh(ctx)
+            }
+            JUMUAH_LATER -> JumuahAlert.later(ctx, LocalDate.parse(intent.getStringExtra("date") ?: return))
+            JUMUAH_AGAIN -> JumuahAlert.show(ctx, ctx.prefs().config(),
+                LocalDate.parse(intent.getStringExtra("date") ?: return), false)
             else -> {
                 Reminders.schedule(ctx)
                 Widgets.refresh(ctx)

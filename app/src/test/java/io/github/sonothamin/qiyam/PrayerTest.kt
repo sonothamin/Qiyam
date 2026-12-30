@@ -59,4 +59,22 @@ class PrayerTest {
         assertThrows(IllegalArgumentException::class.java) { parse(backup(5, "PRAYED")) }
         assertThrows(IllegalArgumentException::class.java) { parse(backup(1, "SLEPT")) }
     }
+
+    @Test fun jumuahNoticesEscalateOnceThenStayGentle() {
+        val friday = LocalDate.of(2026, 3, 27)
+        // Tracking began on the Friday [missed] weeks back, which was not logged, nor any since.
+        fun record(missed: Long, today: Status = Status.NONE): Record {
+            val log = mutableMapOf(friday.minusWeeks(missed).minusDays(1) to List(5) { Status.PRAYED })
+            log[friday] = List(5) { if (it == 1) today else Status.NONE }
+            return Record(log, friday)
+        }
+        fun both(r: Record) = nudge(r, friday, false) to nudge(r, friday, true)
+        assertEquals(Nudge.NONE to Nudge.NONE, both(record(0)))
+        assertEquals(Nudge.NONE to Nudge.GENTLE, both(record(1)))
+        assertEquals(Nudge.NONE to Nudge.HADITH, both(record(2)))
+        assertEquals(Nudge.BEFORE to Nudge.NONE, both(record(3)))
+        assertEquals(Nudge.BEFORE to Nudge.NONE, both(record(8)))
+        assertEquals(Nudge.NONE to Nudge.NONE, both(record(2, Status.PRAYED)))
+        assertEquals(Nudge.NONE to Nudge.NONE, both(record(3, Status.EXCUSED)))
+    }
 }

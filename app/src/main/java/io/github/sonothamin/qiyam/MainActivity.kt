@@ -97,6 +97,8 @@ class MainActivity : ComponentActivity() {
                 val put: (LocalDate, Int, Status) -> Unit = { d, p, s ->
                     db.set(d, p, s); version++
                     if (s != Status.NONE) {
+                        if (jumuah(p, d)) getSystemService(android.app.NotificationManager::class.java)
+                            .cancel(JUMUAH_ID)
                         // The reminder for the running prayer has been answered.
                         if (running(cfg, d, p)) getSystemService(android.app.NotificationManager::class.java).cancel(p)
                     }

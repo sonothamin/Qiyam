@@ -179,8 +179,6 @@
  "Before a prayer's time runs out": "ওয়াক্ত শেষ হওয়ার আগে",
  "Jumu’ah warning": "জুমুআ সতর্কতা",
  "Friday, after missed weeks": "কয়েক সপ্তাহ ছুটলে শুক্রবারে",
- "Jumu’ah at {0}": "জুমুআ {0}-এ",
- "You missed the last {0}": "শেষ {0}টি ছুটেছে",
  "{0} in {1} min": "{1} মিনিট পরে {0}",
  "{0} time": "{0}-এর সময়",
  "{0} ends in {1} min": "{1} মিনিটে {0} শেষ",
@@ -241,5 +239,12 @@
   "In jama’ah": "জামাতে",
   "{0}% of prayers made": "আদায় করা নামাজের {0}%",
   "Hold Prayed for jama’ah": "জামাতের জন্য “পড়েছি” চেপে ধরুন",
-  "Accent color": "অ্যাকসেন্ট রং"
+  "Accent color": "অ্যাকসেন্ট রং",
+  "Two Jumu’ahs missed": "দুটি জুমুআ ছুটেছে",
+  "Next Friday is a fresh start.": "আগামী শুক্রবার নতুন শুরু।",
+  "Jumu’ah is at {0}": "জুমুআ {0}-এ",
+  "Make this one.": "এটি ধরুন।",
+  "I prayed it": "পড়েছি",
+  "Remind me in 30 min": "৩০ মিনিট পরে মনে করান",
+  "Friday reminder": "শুক্রবারের স্মরণিকা"
 }

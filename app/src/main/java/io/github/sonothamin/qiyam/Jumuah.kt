@@ -37,6 +37,11 @@ fun jumuahMissed(r: Record): Int {
         .takeWhile { r.at(it, 1) == Status.MISSED || r.at(it, 1) == Status.QADHA }.count()
 }
 
+/** Fridays in a row just before [friday] on which Jumu'ah was missed or made up later. */
+fun jumuahRunBefore(r: Record, friday: LocalDate): Int =
+    generateSequence(friday.minusWeeks(1)) { it.minusWeeks(1) }
+        .takeWhile { r.at(it, 1) == Status.MISSED || r.at(it, 1) == Status.QADHA }.count()
+
 /** The warning, shown in Insights from the second Friday until closed for that week. */
 @Composable
 fun JumuahNotice(r: Record) {
