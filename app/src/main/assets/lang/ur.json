@@ -1,6 +1,7 @@
 {
  "Forbidden": "ممنوع",
  "@name": "اردو",
+ "@letter": "ے",
  "@rtl": true,
  "About": "تعارف",
  "Author": "مصنف",

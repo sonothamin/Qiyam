@@ -36,6 +36,9 @@ val Kufi = FontFamily(Font(R.font.reem_kufi))
 private val Bengali = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
     .map { Font(R.font.noto_serif_bengali, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) })
 
+/** The face for a language's own name, whatever the app is set in. Kufi suits neither Arabic body text nor Urdu. */
+fun scriptFont(code: String) = if (code == "bn") Bengali else FontFamily.Default
+
 /** For headings: Kufi has no Bangla letters. */
 val headingFont get() = if (Lang.code == "bn") Bengali else Kufi
 

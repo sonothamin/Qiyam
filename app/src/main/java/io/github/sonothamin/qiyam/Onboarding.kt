@@ -40,7 +40,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.intl.LocaleList
 import java.time.*
+import java.util.Locale
 
 private const val WELCOME = 0
 private const val NAME = 1
@@ -249,31 +252,52 @@ private fun LanguageButton() {
 /** Every language, in a drawer from the bottom of the screen. Picking one closes it. */
 @Composable
 internal fun LanguageSheet(close: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(tr("Language"), style = MaterialTheme.typography.headlineSmall)
+            Text(tr("Language"), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge)
             LanguageChooser(close)
         }
     }
 }
 
-/** Each language is written in its own script, so it can be found whatever is showing. */
+/**
+ * One list, each language behind an arch holding a letter of its script. Its name is written in
+ * that script, so it can be found whatever is showing, with the current language's word for it below.
+ */
 @Composable
 internal fun LanguageChooser(picked: () -> Unit) {
     val ctx = LocalContext.current
     val options = remember { Lang.options(ctx) }
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { o ->
-            val on = o.code == Lang.code
-            val c = MaterialTheme.colorScheme
-            Row(Modifier.fillMaxWidth().clip(if (on) CircleShape else MaterialTheme.shapes.large)
-                .background(if (on) c.primary else c.surfaceContainerHigh)
-                .selectable(on, role = Role.RadioButton) { Lang.use(ctx, o.code); picked() }
-                .padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(o.name, Modifier.weight(1f), color = if (on) c.onPrimary else c.onSurface,
-                    style = MaterialTheme.typography.titleLarge)
-                if (on) Icon(Icons.Rounded.Check, null, tint = c.onPrimary)
+    val c = MaterialTheme.colorScheme
+    Box(Modifier.selectableGroup()) {
+        Group {
+            options.forEach { o ->
+                val on = o.code == Lang.code
+                val ink = if (on) c.onSecondaryContainer else c.onSurface
+                val own = MaterialTheme.typography.titleMedium.copy(localeList = LocaleList(o.code))
+                val known = Locale.forLanguageTag(o.code).getDisplayLanguage(Lang.locale)
+                Row(Modifier.fillMaxWidth().clip(itemShape())
+                    .background(if (on) c.secondaryContainer else c.surfaceContainerHigh)
+                    .selectable(on, role = Role.RadioButton) { Lang.use(ctx, o.code); picked() }
+                    .heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    // The letter is decoration: the name beside it is what gets read out.
+                    Box(Modifier.size(40.dp, 48.dp).background(if (on) c.primary else c.surfaceContainerHighest, Mihrab)
+                        .clearAndSetSemantics {}.padding(top = 8.dp), Alignment.Center) {
+                        Text(o.letter, color = if (on) c.onPrimary else c.onSurfaceVariant,
+                            fontFamily = scriptFont(o.code), style = own)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(o.name, color = ink, fontFamily = scriptFont(o.code), style = own)
+                        if (!known.equals(o.name, ignoreCase = true)) Text(known, color = c.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (on) Box(Modifier.size(28.dp).background(c.primary, Khatam), Alignment.Center) {
+                        Icon(Icons.Rounded.Check, null, Modifier.size(16.dp), tint = c.onPrimary)
+                    }
+                }
             }
         }
     }

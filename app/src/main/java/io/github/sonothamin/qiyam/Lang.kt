@@ -14,7 +14,8 @@ import org.json.JSONObject
  * Anything a file lacks is shown in English.
  */
 object Lang {
-    class Option(val code: String, val name: String)
+    /** [letter] stands for the script in the picker; a file gives it as "@letter". */
+    class Option(val code: String, val name: String, val letter: String)
 
     private class Table(val code: String, val rtl: Boolean, val text: Map<String, String>,
                         val digits: String? = null)
@@ -29,9 +30,13 @@ object Lang {
     private fun read(ctx: Context, code: String) =
         JSONObject(ctx.assets.open("lang/$code.json").bufferedReader().use { it.readText() })
 
-    fun options(ctx: Context): List<Option> = listOf(Option("en", "English")) +
+    fun options(ctx: Context): List<Option> = listOf(Option("en", "English", "A")) +
         ctx.assets.list("lang").orEmpty().filter { it.endsWith(".json") }.sorted()
-            .map { it.removeSuffix(".json") }.map { Option(it, read(ctx, it).getString("@name")) }
+            .map { it.removeSuffix(".json") }.map { code ->
+                val json = read(ctx, code)
+                val name = json.getString("@name")
+                Option(code, name, json.optString("@letter", name.take(1)))
+            }
 
     /** Applies the saved language; English until one is chosen. */
     fun load(ctx: Context) {
