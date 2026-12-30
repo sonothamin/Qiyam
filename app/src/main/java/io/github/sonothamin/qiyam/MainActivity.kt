@@ -13,6 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
@@ -87,7 +91,7 @@ class MainActivity : ComponentActivity() {
                 var version by remember { mutableIntStateOf(0) }
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
-                var taught by remember { mutableStateOf(prefs.getBoolean("taught_hold", false)) }
+                var taught by remember { mutableStateOf(prefs.getBoolean("taught_spotlight", false)) }
                 val buzz = LocalView.current
                 // Every log from the screens comes through here.
                 val put: (LocalDate, Int, Status) -> Unit = { d, p, s ->
@@ -137,7 +141,11 @@ class MainActivity : ComponentActivity() {
                         put(date, i, s); editing = null
                     }
                     val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1) - Status.JAMAAH
-                    ModalBottomSheet(onDismissRequest = { editing = null }) {
+                    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                    // Where Prayed sits on screen, for the one-time lesson to cut around.
+                    var spot by remember { mutableStateOf<Rect?>(null) }
+                    fun learned() { prefs.edit().putBoolean("taught_spotlight", true).apply(); taught = true }
+                    ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = sheet) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             KuficName(i, 48, date = date)
                             Text(prayerName(i, date), style = MaterialTheme.typography.headlineMedium)
@@ -147,7 +155,11 @@ class MainActivity : ComponentActivity() {
                                     // Holding Prayed logs it in jama’ah, and the same button then says so.
                                     val holds = s == Status.PRAYED
                                     val shown = if (holds && logged == Status.JAMAAH) Status.JAMAAH else s
-                                    Column(Modifier.clip(MaterialTheme.shapes.large)
+                                    Column(Modifier
+                                        .onGloballyPositioned {
+                                            if (holds && !taught) spot = Rect(it.positionOnScreen(), it.size.toSize())
+                                        }
+                                        .clip(MaterialTheme.shapes.large)
                                         .background(if (shown == logged) MaterialTheme.colorScheme.secondaryContainer
                                             else androidx.compose.ui.graphics.Color.Transparent)
                                         .combinedClickable(role = Role.RadioButton,
@@ -162,20 +174,15 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                            // Shown the first time the drawer is used, and gone once it closes.
-                            if (!taught) {
-                                DisposableEffect(Unit) { onDispose {
-                                    prefs.edit().putBoolean("taught_hold", true).apply(); taught = true
-                                } }
-                                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Rounded.TouchApp, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(tr("Hold Prayed for jama’ah"), style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
                             TextButton({ log(Status.NONE) }) { Text(tr("Clear")) }
                         }
+                        val target = spot
+                        if (!taught && target != null && sheet.currentValue != SheetValue.Hidden)
+                            Spotlight(target, hold = {
+                                learned()
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                put(date, i, Status.JAMAAH); editing = null
+                            }, tap = { learned(); log(Status.PRAYED) }, skip = ::learned)
                     }
                 }
             } }

@@ -11,7 +11,7 @@ android {
         targetSdk = 37
         // CI counts up, as Play refuses a repeated code.
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
     buildFeatures { compose = true }
     val keystore = System.getenv("KEYSTORE_FILE")
@@ -46,4 +46,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
+    testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is only a stub in local tests.
+    testImplementation("org.json:json:20240303")
 }
