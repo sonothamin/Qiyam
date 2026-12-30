@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -26,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
 
 val Kufi = FontFamily(Font(R.font.reem_kufi))
-private val ArabicKufi = FontFamily(Font(R.font.noto_kufi_arabic_bold, FontWeight.Bold))
 private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
 
 fun arabicName(prayer: Int, date: java.time.LocalDate?) =
@@ -37,8 +37,9 @@ fun arabicName(prayer: Int, date: java.time.LocalDate?) =
 fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null,
               color: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = .12f)) =
     // Decoration: the name is already there in text, so screen readers skip it.
-    Text(arabicName(prayer, date), modifier.clearAndSetSemantics {}, fontFamily = ArabicKufi, fontWeight = FontWeight.Bold,
-        fontSize = size.sp, color = color,
+    // Faded as one layer: a see-through colour darkens where the joined letters overlap.
+    Text(arabicName(prayer, date), modifier.clearAndSetSemantics {}.alpha(color.alpha), fontFamily = Kufi,
+        fontSize = size.sp, color = color.copy(alpha = 1f),
         textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 
 @Composable

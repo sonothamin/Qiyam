@@ -44,7 +44,7 @@ private val LIBRARIES = listOf(
     Library("Adhan", "MIT", "https://github.com/batoulapps/adhan-kotlin/blob/main/LICENSE"),
     Library("Jetpack Compose and Kotlin", "Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
     Library("Leaflet", "BSD 2-Clause", "https://github.com/Leaflet/Leaflet/blob/main/LICENSE"),
-    Library("Reem Kufi and Noto Kufi Arabic", "SIL Open Font License 1.1", "$SOURCE/blob/HEAD/OFL-fonts.txt"))
+    Library("Reem Kufi", "SIL Open Font License 1.1", "$SOURCE/blob/HEAD/OFL-fonts.txt"))
 
 @Composable
 fun About(back: () -> Unit) {
