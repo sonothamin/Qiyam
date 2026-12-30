@@ -1,6 +1,5 @@
 package io.github.sonothamin.qiyam
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -9,12 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -74,15 +74,16 @@ fun JumuahNotice(r: Record) {
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(c.surfaceContainerHigh)
-                .padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Naskh, not the display Kufi: it places the vowel marks of a quotation properly.
-                Text("مَنْ تَرَكَ ثَلاَثَ جُمَعٍ تَهَاوُنًا بِهَا طَبَعَ اللَّهُ عَلَى قَلْبِهِ", Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Rtl,
-                        lineHeight = 44.sp), textAlign = TextAlign.Center)
-                Text(tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”"),
-                    style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                val quote = tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”")
+                // The warning itself is stressed: from Allah to the end of the sentence.
+                val from = listOf("Allah", "الله").map { quote.indexOf(it) }.firstOrNull { it >= 0 } ?: -1
+                androidx.compose.material3.Text(buildAnnotatedString {
+                    append(quote)
+                    if (from >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic),
+                        from, quote.trimEnd('”', '»', '"', '.', '۔', '।').length)
+                }, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 Text(tr("Sunan an-Nasa’i 1369 · Hasan (Darussalam)"), color = c.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall)
             }
