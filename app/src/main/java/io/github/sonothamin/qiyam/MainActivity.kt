@@ -162,16 +162,21 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                            // Shown the first time the drawer is used, and gone once it closes.
+                            if (!taught) {
+                                DisposableEffect(Unit) { onDispose {
+                                    prefs.edit().putBoolean("taught_hold", true).apply(); taught = true
+                                } }
+                                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Icon(Icons.Rounded.TouchApp, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(tr("Hold Prayed for jama’ah"), style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                             TextButton({ log(Status.NONE) }) { Text(tr("Clear")) }
                         }
                     }
-                }
-                if (editing != null && !taught) {
-                    val done: () -> Unit = { prefs.edit().putBoolean("taught_hold", true).apply(); taught = true }
-                    AlertDialog(onDismissRequest = done, icon = { Icon(Icons.Rounded.Groups, null) },
-                        title = { Text(tr("Prayed in jama’ah?")) },
-                        text = { Text(tr("Touch and hold Prayed to log it in jama’ah. Holding a prayer on a screen does the same.")) },
-                        confirmButton = { TextButton(done) { Text(tr("Got it")) } })
                 }
             } }
         }
