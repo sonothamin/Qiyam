@@ -113,9 +113,9 @@ object JumuahAlert {
     /** The hadith, with its warning in bold. Arabic has it in its own words, left unstyled. */
     private fun hadith(): CharSequence {
         val quote = tr("“Whoever missed three jumu’ahs out of negligence, Allah will place a seal over his heart.”")
-        val from = quote.indexOf("Allah")
+        val from = maxOf(quote.indexOf("Allah"), quote.indexOf("আল্লাহ"))
         return SpannableString(quote).apply {
-            if (from >= 0) setSpan(StyleSpan(Typeface.BOLD), from, quote.trimEnd('”', '.').length,
+            if (from >= 0) setSpan(StyleSpan(Typeface.BOLD), from, quote.trimEnd('”', '.', '।').length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
