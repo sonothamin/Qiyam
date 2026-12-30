@@ -6,6 +6,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -81,10 +83,16 @@ fun About(back: () -> Unit) {
     }
 }
 
+/** A row that leads out of the app, marked with the open-link sign. */
 @Composable
-private fun Line(title: String, detail: String, click: () -> Unit) = Column(
+private fun Line(title: String, detail: String, click: () -> Unit) = Row(
     Modifier.fillMaxWidth().clip(itemShape()).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = click)
-        .padding(horizontal = 20.dp, vertical = 16.dp)) {
-    Text(title, style = MaterialTheme.typography.titleMedium)
-    Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        .padding(horizontal = 20.dp, vertical = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(20.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
