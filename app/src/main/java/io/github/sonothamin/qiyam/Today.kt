@@ -106,7 +106,8 @@ private fun Band(f: Forbidden, active: Boolean) {
 }
 
 @Composable
-fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version: Int, edit: (LocalDate, Int) -> Unit) {
+fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
+          settings: () -> Unit) {
     var now by remember(city) { mutableStateOf(ZonedDateTime.now(ZoneId.of(city.zone))) }
     // The clock ticks only while the screen is visible, and catches up at once on return.
     val owner = LocalLifecycleOwner.current
@@ -131,7 +132,9 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
     val status = remember(current?.date, current?.prayer, version) { current?.let { db.day(it.date)[it.prayer] } }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(colors = clearBar(), title = { Column {
+        TopAppBar(colors = clearBar(), actions = {
+            IconButton(settings) { Icon(Icons.Rounded.Settings, tr("Settings")) }
+        }, title = { Column {
             Text(if (name.isEmpty()) tr("Salam!") else tr("Salam {0}!", firstName(name)), style = MaterialTheme.typography.titleLarge)
             Text(DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)) + " " + tr("AH") + " · " + city.name,
                 style = MaterialTheme.typography.bodyMedium)

@@ -40,7 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) {
+fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, close: () -> Unit, imported: () -> Unit) {
     var page by rememberSaveable { mutableStateOf("") }
     val back = { page = "" }
     when (page) {
@@ -50,7 +50,7 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, imported: () -> Unit) 
         "about" -> return About(back)
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Settings")) }, colors = clearBar())
+        Page(tr("Settings"), close)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             NameRow(cfg.name.orEmpty()) { save(cfg.copy(name = it)) }

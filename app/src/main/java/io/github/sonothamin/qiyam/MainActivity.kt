@@ -31,8 +31,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 class MainActivity : ComponentActivity() {
     // Bumped on return, as the log may have changed from a notification.
@@ -89,12 +87,12 @@ class MainActivity : ComponentActivity() {
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
                 BackHandler(tab != 0) { tab = 0 }
-                LaunchedEffect(openInsights) { if (openInsights) tab = 1 }
+                LaunchedEffect(openInsights) { if (openInsights) { tab = 2; openInsights = false } }
                 Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
-                    if (cfg.name != null && cfg.place != null) NavigationBar {
-                        listOf("Home" to Icons.Rounded.Home, "Calendar" to Icons.Rounded.DateRange,
-                            "Qibla" to ImageVector.vectorResource(R.drawable.ic_qibla),
-                            "Settings" to Icons.Rounded.Settings).forEachIndexed { i, (label, icon) ->
+                    if (cfg.name != null && cfg.place != null && tab < 4) NavigationBar {
+                        listOf("Home" to Icons.Rounded.Home, "Log" to Icons.Rounded.DateRange,
+                            "Insights" to Icons.Rounded.BarChart,
+                            "Qibla" to ImageVector.vectorResource(R.drawable.ic_qibla)).forEachIndexed { i, (label, icon) ->
                             NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(tr(label)) })
                         }
                     }
@@ -106,12 +104,17 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().padding(pad).then(ground)) {
                         if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
-                            0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit)
-                            1 -> CalendarScreen(cfg, db, version + resumes, edit,
-                                set = { d, p, s -> db.set(d, p, s); version++ },
-                                showInsights = openInsights, shown = { openInsights = false })
-                            2 -> Qibla(cfg.here ?: place)
-                            else -> Settings(cfg, ::save, db) { version++ }
+                            0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit) { tab = 4 }
+                            1 -> LogScreen(cfg, db, version + resumes, edit,
+                                set = { d, p, s ->
+                                    db.set(d, p, s); version++
+                                    // The reminder for the running prayer has been answered.
+                                    if (s != Status.NONE && running(cfg, d, p))
+                                        getSystemService(android.app.NotificationManager::class.java).cancel(p)
+                                })
+                            2 -> InsightsScreen(cfg, db, version + resumes, edit)
+                            3 -> Qibla(cfg.here ?: place)
+                            else -> Settings(cfg, ::save, db, { tab = 0 }) { version++ }
                         }
                     }
                 }
@@ -119,11 +122,7 @@ class MainActivity : ComponentActivity() {
                     val view = LocalView.current
                     val logged = db.day(date)[i]
                     // While the waqt is running there is nothing yet to miss or make up.
-                    val running = cfg.here?.let { city ->
-                        val d = day(city, cfg.hanafi, date, cfg.calc)
-                        val now = ZonedDateTime.now(ZoneId.of(city.zone))
-                        !now.isBefore(d.starts[i]) && now.isBefore(d.ends[i])
-                    } == true
+                    val running = running(cfg, date, i)
                     fun log(s: Status) {
                         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                         db.set(date, i, s); version++; editing = null

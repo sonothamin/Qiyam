@@ -1,6 +1,9 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package io.github.sonothamin.qiyam
 
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+
 import androidx.compose.animation.AnimatedVisibility
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
@@ -37,42 +40,63 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
+/** Whether that prayer's time is on now. */
+fun running(cfg: Config, date: LocalDate, i: Int): Boolean {
+    val city = cfg.here ?: return false
+    val d = day(city, cfg.hanafi, date, cfg.calc)
+    val now = ZonedDateTime.now(ZoneId.of(city.zone))
+    return !now.isBefore(d.starts[i]) && now.isBefore(d.ends[i])
+}
+
+/** The Sunday that starts [d]'s week. */
+fun weekOf(d: LocalDate): LocalDate = d.minusDays((d.dayOfWeek.value % 7).toLong())
+
+private const val WEEKS = 520
+
+/** The record as of now, on the chosen time zone's dates. */
 @Composable
-fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
-                   set: (LocalDate, Int, Status) -> Unit,
-                   showInsights: Boolean, shown: () -> Unit) {
+fun rememberRecord(cfg: Config, db: Db, version: Int): Record {
     val all = remember(version) { db.all() }
-    // Dates follow the chosen time zone, as Home does.
     val city = cfg.here
     val now = ZonedDateTime.now(city?.let { ZoneId.of(it.zone) } ?: ZoneId.systemDefault())
     val today = now.toLocalDate()
-    var month by rememberSaveable { mutableStateOf(YearMonth.from(today)) }
-    var picked by rememberSaveable { mutableStateOf(today) }
-    val c = MaterialTheme.colorScheme
-
     val yesterday = today.minusDays(1)
     val lastIsha = city?.let { day(it, cfg.hanafi, yesterday, cfg.calc).ends[4] }
-    val running = yesterday.takeIf { lastIsha != null && now.isBefore(lastIsha) }
-    val record = remember(all, today, running) { Record(all, today, running) }
-    var view by rememberSaveable { mutableIntStateOf(0) }
+    val open = yesterday.takeIf { lastIsha != null && now.isBefore(lastIsha) }
+    return remember(all, today, open) { Record(all, today, open) }
+}
+
+@Composable
+fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
+              set: (LocalDate, Int, Status) -> Unit) {
+    val record = rememberRecord(cfg, db, version)
+    val today = record.today
+    val city = cfg.here
+    val now = ZonedDateTime.now(city?.let { ZoneId.of(it.zone) } ?: ZoneId.systemDefault())
+    var month by rememberSaveable { mutableStateOf(YearMonth.from(today)) }
+    var picked by rememberSaveable { mutableStateOf(today) }
+    var monthly by rememberSaveable { mutableStateOf(false) }
+    val c = MaterialTheme.colorScheme
+
+    fun page(d: LocalDate) = (WEEKS - 1 - java.time.temporal.ChronoUnit.WEEKS.between(weekOf(d), weekOf(today)).toInt())
+        .coerceIn(0, WEEKS - 1)
+    val pager = rememberPagerState(page(picked)) { WEEKS }
+    LaunchedEffect(monthly) { if (!monthly) pager.scrollToPage(page(picked)) else month = YearMonth.from(picked) }
 
     // Oldest first, the order to make them up in. Includes past prayers never logged.
     val owed = remember(record) { record.days(record.first ?: today)
         .flatMap { d -> (0..4).filter { record.at(d, it) == Status.MISSED }.map { d to it } } }
     var makeUp by rememberSaveable { mutableStateOf(false) }
-    // Opened from the Friday notification.
-    LaunchedEffect(showInsights) { if (showInsights) { view = 1; makeUp = false; shown() } }
     if (makeUp) return MakeUp(owed, db, set) { makeUp = false }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(tr("Calendar")) }, colors = clearBar())
+        TopAppBar(title = { Text(tr("Log")) }, colors = clearBar(), actions = {
+            FilledTonalIconToggleButton(monthly, { monthly = it }) { Icon(Icons.Rounded.DateRange, tr("Month")) }
+        })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Segments(listOf(tr("Month"), tr("Insights")), view) { view = it }
-            if (view == 1) {
-                JumuahNotice(record)
-                Insights(record)
-            } else {
+            if (owed.isNotEmpty()) Tile(Icons.Rounded.Refresh, tr("To make up"), tr("{0} missed", owed.size)) { makeUp = true }
+            if (monthly) {
             Card(shape = MaterialTheme.shapes.extraLarge) {
                 Column(Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,19 +167,49 @@ fun CalendarScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     }
                 }
             }
-            Text(picked.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                val starts = city?.takeIf { picked == today }?.let { day(it, cfg.hanafi, today, cfg.calc).starts }
-                PRAYERS.forEachIndexed { i, p ->
-                    val open = starts == null || !starts[i].isAfter(now)
-                    Column(Modifier.clip(MaterialTheme.shapes.large).clickable(enabled = open) { edit(picked, i) },
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        StatusBadge(record.at(picked, i), 56, locked = !open)
-                        Text(prayerName(i, picked), style = MaterialTheme.typography.labelMedium)
+            } else HorizontalPager(pager) { p ->
+                val start = weekOf(today).minusWeeks((WEEKS - 1 - p).toLong())
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(7) { n ->
+                        val d = start.plusDays(n.toLong())
+                        Surface(selected = d == picked, onClick = { picked = d }, enabled = d <= today,
+                            modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.large,
+                            color = if (d == picked) c.primaryContainer else c.surfaceContainer) {
+                            Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Lang.locale),
+                                    style = MaterialTheme.typography.labelSmall)
+                                Text(Lang.digits("${d.dayOfMonth}"), style = MaterialTheme.typography.titleMedium,
+                                    color = if (d > today) c.outline else if (d == today) c.primary else c.onSurface)
+                            }
+                        }
                     }
                 }
             }
-            if (owed.isNotEmpty()) Tile(Icons.Rounded.Refresh, tr("To make up"), tr("{0} missed", owed.size)) { makeUp = true }
+            Text(picked.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
+            Group {
+                val starts = city?.takeIf { picked == today }?.let { day(it, cfg.hanafi, today, cfg.calc).starts }
+                repeat(5) { i ->
+                    val open = starts == null || !starts[i].isAfter(now)
+                    val status = record.at(picked, i)
+                    // Qadha is for a prayer whose time has gone.
+                    val on = running(cfg, picked, i)
+                    Surface(onClick = { edit(picked, i) }, enabled = open, shape = itemShape(), color = c.surfaceContainer) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(prayerName(i, picked), style = MaterialTheme.typography.titleMedium)
+                                if (status == Status.MISSED || status == Status.EXCUSED) Text(tr(status.label),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (status == Status.MISSED) c.error else c.onSurfaceVariant)
+                            }
+                            listOf(Status.PRAYED to "On time", Status.QADHA to "Qadha").forEach { (s, label) ->
+                                FilterChip(status == s, { set(picked, i, if (status == s) Status.NONE else s) },
+                                    label = { Text(tr(label)) }, enabled = open && !(on && s == Status.QADHA))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
