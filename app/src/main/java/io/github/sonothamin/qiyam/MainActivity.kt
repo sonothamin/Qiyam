@@ -67,8 +67,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var cfg by remember { mutableStateOf(prefs.config()) }
             fun save(n: Config) {
-                val timing = n.copy(name = null, theme = 0, dynamic = false) !=
-                    cfg.copy(name = null, theme = 0, dynamic = false)
+                val timing = n.copy(name = null, theme = 0, dynamic = false, accent = 0) !=
+                    cfg.copy(name = null, theme = 0, dynamic = false, accent = 0)
                 cfg = n
                 prefs.save(n)
                 if (timing) Reminders.reset(this@MainActivity)
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(bars, bars)
             }
             val direction = if (Lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-            QiyamTheme(dark, cfg.dynamic) { CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            QiyamTheme(dark, cfg.dynamic, cfg.accent) { CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 var tab by rememberSaveable { mutableIntStateOf(0) }
                 var version by remember { mutableIntStateOf(0) }
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }

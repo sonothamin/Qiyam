@@ -14,6 +14,9 @@ import android.content.Intent
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
@@ -80,6 +83,8 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, close: () -> Unit, imp
                     }
                 }
                 if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperRow(cfg.dynamic) { save(cfg.copy(dynamic = it)) }
+                if (android.os.Build.VERSION.SDK_INT < 31 || !cfg.dynamic)
+                    AccentRow(cfg.accent) { save(cfg.copy(accent = it)) }
                 Tile(ImageVector.vectorResource(R.drawable.ic_language), tr("Language"),
                     Lang.options(ctx).first { it.code == Lang.code }.name) { choosing = true }
             }
@@ -100,6 +105,23 @@ private fun WallpaperRow(on: Boolean, change: (Boolean) -> Unit) = Row(
     Mark(Icons.Rounded.Wallpaper, 48.dp)
     Text(tr("Wallpaper colors"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
     Switch(on, null)
+}
+
+@Composable
+private fun AccentRow(chosen: Int, choose: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(itemShape()).background(MaterialTheme.colorScheme.surfaceContainer)
+        .padding(horizontal = 16.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.SpaceBetween) {
+    val label = tr("Accent color")
+    ACCENTS.indices.forEach { i ->
+        val on = i == chosen
+        Box(Modifier.size(48.dp).clip(CircleShape)
+            .selectable(on, role = Role.RadioButton) { choose(i) }
+            .semantics { contentDescription = "$label ${i + 1}" }
+            .background(accentColor(i)), Alignment.Center) {
+            if (on) Icon(Icons.Rounded.Check, null, tint = androidx.compose.ui.graphics.Color.White)
+        }
+    }
 }
 
 /** The name as settled text; changing it happens in a dialog. */

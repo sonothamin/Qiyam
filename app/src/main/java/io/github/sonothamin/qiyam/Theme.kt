@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import android.os.Build
@@ -42,19 +43,47 @@ fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.
         fontSize = size.sp, color = color.copy(alpha = 1f),
         textAlign = TextAlign.End, maxLines = 1, softWrap = false)
 
+/** Hues offered when wallpaper colors are off, as CIELAB angles. Teal, the app's own, comes first. */
+val ACCENTS = listOf(185, 275, 315, 10, 75, 140)
+
+/** A color of [hue] and [chroma] at [tone], 0 black to 100 white. */
+private fun tone(hue: Int, chroma: Int, tone: Int): Color {
+    val a = hue * PI / 180
+    return Color(ColorUtils.LABToColor(tone.toDouble(), chroma * cos(a), chroma * sin(a)))
+}
+
+/** The swatch shown for an accent. */
+fun accentColor(i: Int) = tone(ACCENTS[i], 40, 60)
+
+/** A whole scheme from one hue, so that surfaces and containers agree with the accent. */
+private fun accentScheme(accent: Int, dark: Boolean): ColorScheme {
+    val h = ACCENTS.getOrElse(accent) { ACCENTS[0] }
+    // Amber marks qadha, unless amber is the accent, when teal takes its place.
+    val other = if (h == 75) 185 else 80
+    fun t(light: Int, night: Int, chroma: Int = 40, hue: Int = h) = tone(hue, chroma, if (dark) night else light)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = t(40, 80), onPrimary = t(100, 20),
+        primaryContainer = t(90, 30), onPrimaryContainer = t(10, 90),
+        secondary = t(40, 80, 16), onSecondary = t(100, 20, 16),
+        secondaryContainer = t(90, 30, 16), onSecondaryContainer = t(10, 90, 16),
+        tertiary = t(40, 80, hue = other), onTertiary = t(100, 20, hue = other),
+        tertiaryContainer = t(90, 30, hue = other), onTertiaryContainer = t(10, 90, hue = other),
+        background = t(98, 6, 3), onBackground = t(10, 90, 3),
+        surface = t(98, 6, 3), onSurface = t(10, 90, 3),
+        surfaceVariant = t(90, 30, 6), onSurfaceVariant = t(30, 80, 6),
+        surfaceContainerLowest = t(100, 4, 3), surfaceContainerLow = t(96, 10, 3),
+        surfaceContainer = t(94, 12, 4), surfaceContainerHigh = t(92, 17, 4),
+        surfaceContainerHighest = t(90, 22, 5),
+        outline = t(50, 60, 6), outlineVariant = t(80, 30, 6))
+}
+
 @Composable
-fun QiyamTheme(dark: Boolean, dynamic: Boolean, content: @Composable () -> Unit) {
+fun QiyamTheme(dark: Boolean, dynamic: Boolean, accent: Int, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val colors = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> darkColorScheme(primary = Color(0xFF82D5C8), onPrimary = Color(0xFF003731),
-            primaryContainer = Color(0xFF005048), onPrimaryContainer = Color(0xFF9EF2E4),
-            tertiary = Color(0xFFF2BF48), onTertiary = Color(0xFF402D00),
-            tertiaryContainer = Color(0xFF5C4300), onTertiaryContainer = Color(0xFFFFDEA3))
-        else -> lightColorScheme(primary = Color(0xFF006A60), onPrimary = Color.White,
-            primaryContainer = Color(0xFF9EF2E4), onPrimaryContainer = Color(0xFF00201C),
-            tertiary = Color(0xFF7A5900), onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFFFDEA3), onTertiaryContainer = Color(0xFF261900))
+        else -> accentScheme(accent, dark)
     }
     val t = Typography()
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(),
