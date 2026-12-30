@@ -191,22 +191,13 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                 repeat(5) { i ->
                     val open = starts == null || !starts[i].isAfter(now)
                     val status = record.at(picked, i)
-                    // Qadha is for a prayer whose time has gone.
-                    val on = running(cfg, picked, i)
                     Surface(onClick = { edit(picked, i) }, enabled = open, shape = itemShape(), color = c.surfaceContainer) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(prayerName(i, picked), style = MaterialTheme.typography.titleMedium)
-                                if (status == Status.MISSED || status == Status.EXCUSED) Text(tr(status.label),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (status == Status.MISSED) c.error else c.onSurfaceVariant)
-                            }
-                            listOf(Status.PRAYED to "On time", Status.QADHA to "Qadha").forEach { (s, label) ->
-                                FilterChip(status == s, { set(picked, i, if (status == s) Status.NONE else s) },
-                                    label = { Text(tr(label)) }, enabled = open && !(on && s == Status.QADHA))
-                            }
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            StatusBadge(status, 40, CircleShape, locked = !open)
+                            Text(prayerName(i, picked), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            if (status != Status.NONE) Text(tr(status.label), style = MaterialTheme.typography.labelLarge,
+                                color = c.onSurfaceVariant)
                         }
                     }
                 }

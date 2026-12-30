@@ -229,5 +229,20 @@
   "{0} of {1}": "{0} من {1}",
   "Previous week": "الأسبوع السابق",
   "Next week": "الأسبوع التالي",
-  "{0}% vs last week": "{0}% عن الأسبوع السابق"
+  "{0}% vs last week": "{0}% عن الأسبوع السابق",
+  "This month": "هذا الشهر",
+  "All time": "كل الوقت",
+  "{0} days": "{0} يوم",
+  "Current streak": "السلسلة الحالية",
+  "On-time rate": "نسبة الأداء في الوقت",
+  "Prayers made": "الصلوات المؤداة",
+  "Prayer activity": "نشاط الصلاة",
+  "Prayer breakdown": "تفصيل الصلوات",
+  "Overall consistency": "الانتظام العام",
+  "Your prayer pattern": "نمط صلاتك",
+  "Last {0} months": "آخر {0} أشهر",
+  "Longest streak": "أطول سلسلة",
+  "Most consistent day": "أكثر الأيام انتظامًا",
+  "{0}% on time": "{0}% في الوقت",
+  "See your prayer patterns and progress.": "تابع نمط صلاتك وتقدمك."
 }

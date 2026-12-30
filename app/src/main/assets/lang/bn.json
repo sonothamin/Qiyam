@@ -227,5 +227,20 @@
   "{0} of {1}": "{1}-এর মধ্যে {0}",
   "Previous week": "আগের সপ্তাহ",
   "Next week": "পরের সপ্তাহ",
-  "{0}% vs last week": "আগের সপ্তাহের তুলনায় {0}%"
+  "{0}% vs last week": "আগের সপ্তাহের তুলনায় {0}%",
+  "This month": "এই মাস",
+  "All time": "সব সময়",
+  "{0} days": "{0} দিন",
+  "Current streak": "চলতি ধারা",
+  "On-time rate": "সময়মতো আদায়ের হার",
+  "Prayers made": "আদায় করা নামাজ",
+  "Prayer activity": "নামাজের কার্যক্রম",
+  "Prayer breakdown": "ওয়াক্তভিত্তিক হিসাব",
+  "Overall consistency": "সার্বিক নিয়মিততা",
+  "Your prayer pattern": "আপনার নামাজের ধারা",
+  "Last {0} months": "গত {0} মাস",
+  "Longest streak": "দীর্ঘতম ধারা",
+  "Most consistent day": "সবচেয়ে নিয়মিত দিন",
+  "{0}% on time": "{0}% সময়মতো",
+  "See your prayer patterns and progress.": "আপনার নামাজের ধারা ও অগ্রগতি দেখুন।"
 }

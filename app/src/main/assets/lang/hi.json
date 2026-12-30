@@ -227,5 +227,20 @@
   "{0} of {1}": "{1} में से {0}",
   "Previous week": "पिछला सप्ताह",
   "Next week": "अगला सप्ताह",
-  "{0}% vs last week": "पिछले सप्ताह से {0}%"
+  "{0}% vs last week": "पिछले सप्ताह से {0}%",
+  "This month": "इस महीने",
+  "All time": "अब तक",
+  "{0} days": "{0} दिन",
+  "Current streak": "मौजूदा सिलसिला",
+  "On-time rate": "समय पर अदायगी",
+  "Prayers made": "अदा की गई नमाज़ें",
+  "Prayer activity": "नमाज़ की गतिविधि",
+  "Prayer breakdown": "नमाज़वार ब्योरा",
+  "Overall consistency": "कुल पाबंदी",
+  "Your prayer pattern": "आपका नमाज़ का रुझान",
+  "Last {0} months": "पिछले {0} महीने",
+  "Longest streak": "सबसे लंबा सिलसिला",
+  "Most consistent day": "सबसे पाबंद दिन",
+  "{0}% on time": "{0}% समय पर",
+  "See your prayer patterns and progress.": "अपनी नमाज़ का रुझान और प्रगति देखें।"
 }
