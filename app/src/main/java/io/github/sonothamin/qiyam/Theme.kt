@@ -26,8 +26,54 @@ import kotlin.math.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 
 val Kufi = FontFamily(Font(R.font.reem_kufi))
+
+/** Bangla's face. One variable file, set to each weight the type scale asks for. */
+@OptIn(ExperimentalTextApi::class)
+private val Bengali = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
+    .map { Font(R.font.noto_serif_bengali, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) })
+
+/** For headings: Kufi has no Bangla letters. */
+val headingFont get() = if (Lang.code == "bn") Bengali else Kufi
+
+/** Every style in [family], the emphasized ones too. */
+private fun Typography.all(family: FontFamily): Typography {
+    fun TextStyle.f() = copy(fontFamily = family)
+    return copy(
+        displayLarge = displayLarge.f(),
+        displayMedium = displayMedium.f(),
+        displaySmall = displaySmall.f(),
+        headlineLarge = headlineLarge.f(),
+        headlineMedium = headlineMedium.f(),
+        headlineSmall = headlineSmall.f(),
+        titleLarge = titleLarge.f(),
+        titleMedium = titleMedium.f(),
+        titleSmall = titleSmall.f(),
+        bodyLarge = bodyLarge.f(),
+        bodyMedium = bodyMedium.f(),
+        bodySmall = bodySmall.f(),
+        labelLarge = labelLarge.f(),
+        labelMedium = labelMedium.f(),
+        labelSmall = labelSmall.f(),
+        displayLargeEmphasized = displayLargeEmphasized.f(),
+        displayMediumEmphasized = displayMediumEmphasized.f(),
+        displaySmallEmphasized = displaySmallEmphasized.f(),
+        headlineLargeEmphasized = headlineLargeEmphasized.f(),
+        headlineMediumEmphasized = headlineMediumEmphasized.f(),
+        headlineSmallEmphasized = headlineSmallEmphasized.f(),
+        titleLargeEmphasized = titleLargeEmphasized.f(),
+        titleMediumEmphasized = titleMediumEmphasized.f(),
+        titleSmallEmphasized = titleSmallEmphasized.f(),
+        bodyLargeEmphasized = bodyLargeEmphasized.f(),
+        bodyMediumEmphasized = bodyMediumEmphasized.f(),
+        bodySmallEmphasized = bodySmallEmphasized.f(),
+        labelLargeEmphasized = labelLargeEmphasized.f(),
+        labelMediumEmphasized = labelMediumEmphasized.f(),
+        labelSmallEmphasized = labelSmallEmphasized.f())
+}
 private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
 
 fun arabicName(prayer: Int, date: java.time.LocalDate?) =
@@ -86,10 +132,12 @@ fun QiyamTheme(dark: Boolean, dynamic: Boolean, accent: Int, content: @Composabl
         else -> accentScheme(accent, dark)
     }
     val t = Typography()
-    MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(),
-        typography = t.copy(displayMedium = t.displayMedium.copy(fontFamily = Kufi),
+    val type = if (Lang.code == "bn") t.all(Bengali)
+        else t.copy(displayMedium = t.displayMedium.copy(fontFamily = Kufi),
             headlineMedium = t.headlineMedium.copy(fontFamily = Kufi),
-            titleLarge = t.titleLarge.copy(fontFamily = Kufi)), content = content)
+            titleLarge = t.titleLarge.copy(fontFamily = Kufi))
+    MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(),
+        typography = type, content = content)
 }
 
 fun Path.khatam(center: Offset, radius: Float) {

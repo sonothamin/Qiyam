@@ -99,7 +99,7 @@ fun Onboarding(cfg: Config, db: Db, done: (Config) -> Unit) {
                 when (page) {
                     WELCOME -> {
                         // Three clear steps down: the name, what it does, then the footnote.
-                        Text(tr("Meet Qiyam."), style = MaterialTheme.typography.displayLarge.copy(fontFamily = Kufi),
+                        Text(tr("Meet Qiyam."), style = MaterialTheme.typography.displayLarge.copy(fontFamily = headingFont),
                             color = MaterialTheme.colorScheme.primary)
                         Text(tr("Qiyam reminds you when it’s time to pray and helps you keep track of your prayers."),
                             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 27.sp))
@@ -188,7 +188,7 @@ internal fun firstName(full: String): String {
 }
 
 @Composable
-private fun Say(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi))
+private fun Say(text: String) = Text(text, style = MaterialTheme.typography.headlineMedium.copy(fontFamily = headingFont))
 
 @Composable
 private fun Aside(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge,

@@ -44,5 +44,6 @@ Times are not corrected for elevation. The correction depends on height above th
 
 - [Adhan](https://github.com/batoulapps/adhan-java) for prayer time calculation (MIT)
 - Reem Kufi font ([OFL](OFL-fonts.txt))
+- Noto Serif Bengali font ([OFL](OFL-fonts.txt))
 
 Qiyam is licensed under [GPL-3.0](LICENSE).
