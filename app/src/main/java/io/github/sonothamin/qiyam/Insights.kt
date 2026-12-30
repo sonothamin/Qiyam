@@ -132,8 +132,8 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             Panel(tr("Prayer activity")) {
                 // GitHub's greens: a column a week, newest at the end. A circle is a day with jama’ah.
                 val greens = if (c.surface.luminance() < .5f)
-                    listOf(Color(0xFF0E4429), Color(0xFF006D32), Color(0xFF26A641), Color(0xFF39D353))
-                    else listOf(Color(0xFF9BE9A8), Color(0xFF40C463), Color(0xFF30A14E), Color(0xFF216E39))
+                    listOf(Color(0xFF0E4429), Color(0xFF006D32), Color(0xFF26A641), Color(0xFF39D353), Color(0xFF7EE787))
+                    else listOf(Color(0xFF9BE9A8), Color(0xFF40C463), Color(0xFF30A14E), Color(0xFF216E39), Color(0xFF0E4429))
                 val none = c.onSurface.copy(alpha = .1f)
                 val square = MaterialTheme.shapes.extraSmall
                 fun initial(w: Int) = java.time.DayOfWeek.of(w).getDisplayName(TextStyle.NARROW, Lang.locale)
@@ -142,6 +142,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                 val weeks = ChronoUnit.WEEKS.between(from, weekOf(r.today)).toInt() + 1
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Spacer(Modifier.height(16.dp))
                         listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.height(16.dp), Alignment.Center) {
                             Text(initial(it), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) } }
                     }
@@ -149,6 +150,12 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                         items(weeks) { back ->
                             val start = weekOf(r.today).minusWeeks(back.toLong())
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                val turn = start.plusDays(6)
+                                Box(Modifier.size(16.dp)) {
+                                    if (turn.dayOfMonth <= 7) Text(turn.month.getDisplayName(TextStyle.SHORT, Lang.locale),
+                                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                                        style = MaterialTheme.typography.labelSmall, softWrap = false)
+                                }
                                 repeat(7) { n ->
                                     val day = start.plusDays(n.toLong())
                                     if (day > r.today) Spacer(Modifier.size(16.dp)) else {
@@ -156,8 +163,8 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                         val done = logged.count { it.done() }
                                         val together = logged.count { it == Status.JAMAAH }
                                         val shape = if (together > 0) CircleShape else square
-                                        // Five prayers into four shades.
-                                        val color = if (done == 0) none else greens[(done * 4 + 4) / 5 - 1]
+                                        // One shade for each prayer of the five.
+                                        val color = if (done == 0) none else greens[done - 1]
                                         val spoken = "${day.format(date)}, $done/5, ${tr("Jama’ah")} $together"
                                         Box(Modifier.size(16.dp).clip(shape).background(color)
                                             .then(if (day == picked) Modifier.border(2.dp, c.onSurface, shape) else Modifier)
@@ -169,12 +176,20 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Box(Modifier.size(12.dp).background(greens[2], CircleShape))
-                    Text(tr("Jama’ah"), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
-                    Text(tr("Less"), style = MaterialTheme.typography.labelSmall)
-                    (listOf(none) + greens).forEach { Box(Modifier.size(12.dp).background(it, square)) }
-                    Text(tr("More"), style = MaterialTheme.typography.labelSmall)
+                Text(tr("Prayers each day"), style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    (listOf(none) + greens).forEachIndexed { n, color ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(16.dp).background(color, square))
+                            Text(Lang.digits("$n"), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(14.dp).background(greens[2], square))
+                    Text(tr("Alone"), Modifier.padding(end = 12.dp), style = MaterialTheme.typography.labelSmall)
+                    Box(Modifier.size(14.dp).background(greens[2], CircleShape))
+                    Text(tr("Jama’ah"), style = MaterialTheme.typography.labelSmall)
                 }
                 // The tapped day. A prayer opens the logging drawer.
                 picked?.let { p ->
@@ -237,6 +252,8 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     }
                 }
             }
+
+            Patterns(r)
 
             Panel(tr("Your prayer pattern")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -309,5 +326,76 @@ private fun Fact(modifier: Modifier, value: String, label: String, note: String 
             Text(value, style = MaterialTheme.typography.titleLarge)
             Text(label, style = MaterialTheme.typography.labelMedium)
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+
+/** The single highest entry above zero; nothing when there is a tie. */
+private fun <K> Map<K, Float>.worst(): K? {
+    val top = values.maxOrNull() ?: return null
+    return if (top > 0) filterValues { it == top }.keys.singleOrNull() else null
+}
+
+@Composable
+private fun Patterns(r: Record) {
+    val start = r.today.withDayOfMonth(1)
+    if (r.tracked < 7) Block {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            StatusBadge(Status.NONE)
+            Text(tr("{0} more days for patterns", 7 - r.tracked), style = MaterialTheme.typography.titleMedium)
+        }
+    } else {
+        val recent = r.days(r.today.minusDays(29))
+        Top(r, recent, Status.MISSED, tr("Most missed, last 30 days"))
+        Top(r, recent, Status.QADHA, tr("Most qadha, last 30 days"))
+        Stat("${recent.count { r.full(it) }}", tr("full days in the last 30"), Modifier.fillMaxWidth())
+    }
+
+    if (r.tracked >= 28) {
+        // Rates, not totals, as some weekdays occur more often than others in the span.
+        val past = r.days(r.today.minusDays(90), r.today.minusDays(1)).groupBy { it.dayOfWeek }
+        fun name(d: java.time.DayOfWeek) = d.getDisplayName(TextStyle.FULL, Lang.locale)
+        val day = past.mapValues { (_, ds) -> r.count(ds) { it == Status.MISSED }.toFloat() / ds.size }.worst()
+        val pair = past.flatMap { (w, ds) -> (0..4).map { i ->
+            (w to i) to ds.count { r.at(it, i) == Status.MISSED }.toFloat() / ds.size } }.toMap().worst()
+        if (day != null) Stat(name(day), tr("weakest day"), Modifier.fillMaxWidth())
+        if (pair != null) Stat("${name(pair.first)} ${if (fridayJumuah && pair.first == java.time.DayOfWeek.FRIDAY && pair.second == 1) tr("Jumu’ah") else tr(PRAYERS[pair.second])}", tr("slips most often"), Modifier.fillMaxWidth())
+    }
+
+    if (r.tracked >= 60) {
+        // The same number of days in each month.
+        val before = start.minusMonths(1)
+        val span = minOf(r.today.dayOfMonth - 1, before.lengthOfMonth())
+        if (span > 0) {
+            fun missed(from: LocalDate) =
+                r.count(r.days(from, from.plusDays(span - 1L))) { it == Status.MISSED }
+            val change = missed(start) - missed(before)
+            Stat(if (change == 0) tr("Same") else tr(if (change < 0) "{0} fewer" else "{0} more", kotlin.math.abs(change)),
+                tr("missed than this point last month"), Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The prayer marked [status] most often; every one of them when they tie. Nothing if there are none. */
+@Composable
+private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String) {
+    val counts = (0..4).map { i -> days.count { r.at(it, i) == status } }
+    val top = counts.max()
+    if (top == 0) return
+    val tied = (0..4).filter { counts[it] == top }
+    Block(title) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val names = if (tied.size == 5) tr("All five") else tied.joinToString { tr(PRAYERS[it]) }
+            Text("$names · $top", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            tied.singleOrNull()?.let { KuficName(it, 40) }
+        }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String, modifier: Modifier) =
+    Card(modifier, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(16.dp)) {
+            Text(value, style = MaterialTheme.typography.headlineMedium)
+            Text(label, style = MaterialTheme.typography.bodyMedium)
         }
     }
