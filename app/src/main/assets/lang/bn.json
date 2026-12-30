@@ -256,5 +256,7 @@
   "Less": "কম",
   "More": "বেশি",
   "Prayers each day": "প্রতিদিনের নামাজ",
-  "Alone": "একাকী"
+  "Alone": "একাকী",
+  "Prayed in jama’ah?": "জামাতে পড়েছেন?",
+  "Touch and hold Prayed to log it in jama’ah. Holding a prayer on a screen does the same.": "জামাতে লগ করতে “পড়েছি” চেপে ধরে রাখুন। স্ক্রিনে কোনো নামাজ চেপে ধরলেও একই হবে।"
 }

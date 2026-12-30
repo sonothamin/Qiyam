@@ -258,5 +258,7 @@
   "Less": "أقل",
   "More": "أكثر",
   "Prayers each day": "صلوات كل يوم",
-  "Alone": "منفردًا"
+  "Alone": "منفردًا",
+  "Prayed in jama’ah?": "هل صليت جماعة؟",
+  "Touch and hold Prayed to log it in jama’ah. Holding a prayer on a screen does the same.": "اضغط مطولًا على «صليت» لتسجيلها جماعةً. والضغط المطول على الصلاة في الشاشات يفعل ذلك أيضًا."
 }

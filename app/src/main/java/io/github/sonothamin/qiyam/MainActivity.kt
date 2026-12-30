@@ -21,7 +21,8 @@ import androidx.compose.material.icons.rounded.*
 import android.graphics.Color
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.activity.ComponentActivity
@@ -86,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 var version by remember { mutableIntStateOf(0) }
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
-                var teach by remember { mutableStateOf(false) }
+                var taught by remember { mutableStateOf(prefs.getBoolean("taught_hold", false)) }
                 val buzz = LocalView.current
                 // Every log from the screens comes through here.
                 val put: (LocalDate, Int, Status) -> Unit = { d, p, s ->
@@ -94,7 +95,6 @@ class MainActivity : ComponentActivity() {
                     if (s != Status.NONE) {
                         // The reminder for the running prayer has been answered.
                         if (running(cfg, d, p)) getSystemService(android.app.NotificationManager::class.java).cancel(p)
-                        if (!prefs.getBoolean("taught_log", false)) teach = true
                     }
                 }
                 val jamaah = { d: LocalDate, p: Int ->
@@ -127,13 +127,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (teach) {
-                    val done: () -> Unit = { prefs.edit().putBoolean("taught_log", true).apply(); teach = false }
-                    AlertDialog(onDismissRequest = done, icon = { Icon(Icons.Rounded.Groups, null) },
-                        title = { Text(tr("Logged")) },
-                        text = { Text(tr("Tap a prayer to choose how you prayed it. Touch and hold it to log it in jama’ah.")) },
-                        confirmButton = { TextButton(done) { Text(tr("Got it")) } })
-                }
                 editing?.let { (date, i) ->
                     val view = LocalView.current
                     val logged = db.day(date)[i]
@@ -143,7 +136,7 @@ class MainActivity : ComponentActivity() {
                         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                         put(date, i, s); editing = null
                     }
-                    val choices = if (running) listOf(Status.PRAYED, Status.JAMAAH, Status.EXCUSED) else Status.entries.drop(1)
+                    val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1) - Status.JAMAAH
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             KuficName(i, 48, date = date)
@@ -151,18 +144,34 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(24.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 choices.forEach { s ->
+                                    // Holding Prayed logs it in jama’ah, and the same button then says so.
+                                    val holds = s == Status.PRAYED
+                                    val shown = if (holds && logged == Status.JAMAAH) Status.JAMAAH else s
                                     Column(Modifier.clip(MaterialTheme.shapes.large)
-                                        .background(if (s == logged) MaterialTheme.colorScheme.secondaryContainer
+                                        .background(if (shown == logged) MaterialTheme.colorScheme.secondaryContainer
                                             else androidx.compose.ui.graphics.Color.Transparent)
-                                        .selectable(s == logged, role = Role.RadioButton) { log(s) }.padding(4.dp),
+                                        .combinedClickable(role = Role.RadioButton,
+                                            onLongClickLabel = if (holds) tr("Jama’ah") else null,
+                                            onLongClick = if (holds) ({
+                                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                                put(date, i, Status.JAMAAH); editing = null
+                                            }) else null) { log(s) }
+                                        .semantics { selected = shown == logged }.padding(4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally) {
-                                        StatusBadge(s, 52, CircleShape); Text(tr(s.label))
+                                        StatusBadge(shown, 64, CircleShape); Text(tr(shown.label))
                                     }
                                 }
                             }
                             TextButton({ log(Status.NONE) }) { Text(tr("Clear")) }
                         }
                     }
+                }
+                if (editing != null && !taught) {
+                    val done: () -> Unit = { prefs.edit().putBoolean("taught_hold", true).apply(); taught = true }
+                    AlertDialog(onDismissRequest = done, icon = { Icon(Icons.Rounded.Groups, null) },
+                        title = { Text(tr("Prayed in jama’ah?")) },
+                        text = { Text(tr("Touch and hold Prayed to log it in jama’ah. Holding a prayer on a screen does the same.")) },
+                        confirmButton = { TextButton(done) { Text(tr("Got it")) } })
                 }
             } }
         }
