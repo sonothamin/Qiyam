@@ -162,7 +162,7 @@ private fun DrawScope.kaaba(at: Offset, width: Float) {
     val right = Offset(at.x + half, at.y - tall / 2)
     val back = Offset(at.x, at.y - tall / 2 - slant)
 
-    fun shape(vararg p: Offset) = Path().apply {
+    fun shape(p: List<Offset>) = Path().apply {
         moveTo(p[0].x, p[0].y)
         p.drop(1).forEach { lineTo(it.x, it.y) }
         close()
@@ -170,17 +170,17 @@ private fun DrawScope.kaaba(at: Offset, width: Float) {
     // A strip of a side face: [u0]..[u1] along its top edge, [v0]..[v1] down its height.
     fun patch(from: Offset, to: Offset, u0: Float, u1: Float, v0: Float, v1: Float): Path {
         fun point(u: Float, v: Float) = from + (to - from) * u + Offset(0f, tall * v)
-        return shape(point(u0, v0), point(u1, v0), point(u1, v1), point(u0, v1))
+        return shape(listOf(point(u0, v0), point(u1, v0), point(u1, v1), point(u0, v1)))
     }
 
     drawPath(patch(left, front, 0f, 1f, 0f, 1f), Color(0xFF121212))
     drawPath(patch(front, right, 0f, 1f, 0f, 1f), Color(0xFF262626))
-    drawPath(shape(back, right, front, left), Color(0xFF454545))
+    drawPath(shape(listOf(back, right, front, left)), Color(0xFF454545))
     drawPath(patch(left, front, 0f, 1f, .2f, .34f), gold)
     drawPath(patch(front, right, 0f, 1f, .2f, .34f), gold)
     drawPath(patch(front, right, .3f, .64f, .52f, .94f), gold)
     // A gold edge keeps the silhouette clear on a dark ground.
     val down = Offset(0f, tall)
-    drawPath(shape(back, right, right + down, front + down, left + down, left), gold,
+    drawPath(shape(listOf(back, right, right + down, front + down, left + down, left)), gold,
         style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
 }
