@@ -186,7 +186,13 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                                 Text(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Lang.locale),
                                     style = MaterialTheme.typography.labelSmall)
                                 Text(Lang.digits("${d.dayOfMonth}"), style = MaterialTheme.typography.titleMedium,
-                                    color = if (d > today) c.outline else if (d == today) c.primary else c.onSurface)
+                                    // The picked fill comes first, as today's accent cannot be read on it.
+                                    color = when {
+                                        d == picked -> c.onPrimaryContainer
+                                        d > today -> c.outline
+                                        d == today -> c.primary
+                                        else -> c.onSurface
+                                    })
                             }
                         }
                     }
