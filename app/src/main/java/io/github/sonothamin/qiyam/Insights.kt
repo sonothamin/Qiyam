@@ -364,7 +364,6 @@ private fun Patterns(r: Record) {
     }
 }
 
-/** The prayer marked [status] most often; every one of them when they tie. Nothing if there are none. */
 /** Full days in a tall tile, with the weekday patterns stacked beside it once there are enough weeks. */
 @Composable
 private fun Bento(r: Record, recent: List<LocalDate>) {
@@ -392,6 +391,7 @@ private fun Bento(r: Record, recent: List<LocalDate>) {
     }
 }
 
+/** The prayer marked [status] most often; every one of them when they tie. Nothing if there are none. */
 @Composable
 private fun Top(r: Record, days: List<LocalDate>, status: Status, title: String) {
     val counts = (0..4).map { i -> days.count { r.at(it, i) == status } }
