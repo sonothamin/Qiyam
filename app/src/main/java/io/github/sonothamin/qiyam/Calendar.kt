@@ -167,7 +167,23 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                     }
                 }
             }
-            } else HorizontalPager(pager) { p ->
+            } else Column {
+                // Arrows and the dates on show say that the week below can be swiped.
+                val scope = rememberCoroutineScope()
+                val from = weekOf(today).minusWeeks((WEEKS - 1 - pager.currentPage).toLong())
+                val short = DateTimeFormatter.ofPattern("d MMM")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton({ scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                        enabled = pager.currentPage > 0) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Previous week")) }
+                    Text("${from.format(short)} – ${from.plusDays(6).format(short)}", Modifier.weight(1f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium)
+                    IconButton({ scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                        enabled = pager.currentPage < WEEKS - 1) {
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Next week")) }
+                }
+                HorizontalPager(pager) { p ->
                 val start = weekOf(today).minusWeeks((WEEKS - 1 - p).toLong())
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(7) { n ->
@@ -184,6 +200,7 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                         }
                     }
                 }
+            }
             }
             Text(picked.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), style = MaterialTheme.typography.titleLarge)
             Group {
