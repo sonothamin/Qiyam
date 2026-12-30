@@ -76,7 +76,10 @@ fun Path.khatam(center: Offset, radius: Float) {
 /** Two overlapped squares: the eight-point star of Islamic geometry. */
 val Khatam = GenericShape { size, _ -> khatam(Offset(size.width / 2, size.height / 2), size.minDimension / 2) }
 
-fun Status.done() = this == Status.PRAYED || this == Status.QADHA
+/** Prayed in its time, alone or in congregation. */
+fun Status.onTime() = this == Status.PRAYED || this == Status.JAMAAH
+
+fun Status.done() = onTime() || this == Status.QADHA
 
 /** Forbidden times use a soft amber, kept apart from the red of errors and missed prayers. */
 @Composable
@@ -89,7 +92,7 @@ fun caution(): Pair<Color, Color> =
 fun StatusBadge(s: Status, size: Int = 48, shape: Shape = Khatam, locked: Boolean = false) {
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when (s) {
-        Status.PRAYED -> c.primary to c.onPrimary
+        Status.PRAYED, Status.JAMAAH -> c.primary to c.onPrimary
         Status.QADHA -> c.tertiary to c.onTertiary
         Status.MISSED -> c.error to c.onError
         else -> c.surfaceContainerHighest to c.onSurfaceVariant
@@ -97,6 +100,7 @@ fun StatusBadge(s: Status, size: Int = 48, shape: Shape = Khatam, locked: Boolea
     Box(Modifier.size(size.dp).background(bg, shape), Alignment.Center) {
         when (s) {
             Status.PRAYED -> Icon(Icons.Rounded.Check, s.label, tint = fg)
+            Status.JAMAAH -> Icon(Icons.Rounded.Groups, s.label, tint = fg)
             Status.QADHA -> Icon(Icons.Rounded.Refresh, s.label, tint = fg)
             Status.MISSED -> Icon(Icons.Rounded.Close, s.label, tint = fg)
             Status.EXCUSED -> Box(Modifier.size(16.dp, 3.dp).background(fg))

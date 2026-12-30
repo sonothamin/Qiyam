@@ -13,7 +13,7 @@ import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
 enum class Status(val label: String) {
-    NONE("Log"), PRAYED("Prayed"), QADHA("Qadha"), MISSED("Missed"), EXCUSED("Excused")
+    NONE("Log"), PRAYED("Prayed"), JAMAAH("Jama’ah"), QADHA("Qadha"), MISSED("Missed"), EXCUSED("Excused")
 }
 
 val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")

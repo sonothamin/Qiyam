@@ -247,5 +247,14 @@
   "See your prayer patterns and progress.": "تابع نمط صلاتك وتقدمك.",
   "All": "الكل",
   "No prayers logged yet": "لم تُسجَّل أي صلاة بعد",
-  "Log a prayer": "سجّل صلاة"
+  "Log a prayer": "سجّل صلاة",
+  "Jama’ah": "جماعة",
+  "Logged": "تم التسجيل",
+  "Got it": "حسنًا",
+  "Tap a prayer to choose how you prayed it. Touch and hold it to log it in jama’ah.": "اضغط على الصلاة لتختار كيف صليتها. اضغط مطولًا لتسجيلها جماعةً.",
+  "Touch and hold a prayer to log it in jama’ah.": "اضغط مطولًا على صلاة لتسجيلها جماعةً.",
+  "In jama’ah": "في جماعة",
+  "{0}% of prayers made": "{0}% من الصلوات المؤداة",
+  "Less": "أقل",
+  "More": "أكثر"
 }

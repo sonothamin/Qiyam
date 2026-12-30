@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
@@ -71,7 +72,7 @@ class Record(private val log: Map<LocalDate, List<Status>>, val today: LocalDate
 
 @Composable
 fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
-                   openLog: () -> Unit) {
+                   jamaah: (LocalDate, Int) -> Unit, openLog: () -> Unit) {
     val r = rememberRecord(cfg, db, version)
     val c = MaterialTheme.colorScheme
     var all by rememberSaveable { mutableIntStateOf(0) }
@@ -94,7 +95,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
     var end = r.today
     r.days(r.first ?: r.today).forEach { run = if (r.full(it)) run + 1 else 0; if (run > best) { best = run; end = it } }
     val weekday = r.days(r.first ?: r.today).groupBy { it.dayOfWeek }
-        .mapNotNull { (w, ds) -> rate(ds) { it == Status.PRAYED }?.let { w to it } }.maxByOrNull { it.second }
+        .mapNotNull { (w, ds) -> rate(ds) { it.onTime() }?.let { w to it } }.maxByOrNull { it.second }
     val date = DateTimeFormatter.ofPattern("d MMM y")
 
     Column(Modifier.fillMaxSize()) {
@@ -119,7 +120,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val tile = Modifier.weight(1f).fillMaxHeight()
                 Fact(tile, tr("{0} days", r.streak), tr("Current streak")) { Icon(Icons.Rounded.LocalFireDepartment, null) }
-                val onTime = rate(days) { it == Status.PRAYED }
+                val onTime = rate(days) { it.onTime() }
                 Fact(tile, pct(onTime), tr("On-time rate")) {
                     CircularProgressIndicator({ (onTime ?: 0) / 100f }, Modifier.size(24.dp), strokeWidth = 3.dp)
                 }
@@ -129,63 +130,59 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             }
 
             Panel(tr("Prayer activity")) {
-                // Deeper for more prayed; a late prayer counts half as much as one on time.
-                @Composable
-                fun Cell(d: LocalDate, modifier: Modifier) {
-                    val logged = (0..4).map { r.at(d, it) }
-                    val score = (logged.count { it == Status.PRAYED } + logged.count { it == Status.QADHA } * .5f) / 5
-                    val color = if (score > 0) c.primary.copy(alpha = .2f + .8f * score)
-                        else c.onSurface.copy(alpha = if (d > r.today) .04f else .12f)
-                    val spoken = d.format(date) + ", " + logged.count { it.done() } + "/5"
-                    Box(modifier.clip(MaterialTheme.shapes.extraSmall).background(color)
-                        .then(if (d == (picked ?: r.today)) Modifier.border(2.dp, c.onSurface, MaterialTheme.shapes.extraSmall) else Modifier)
-                        .clickable(enabled = d <= r.today) { picked = d }
-                        .semantics { contentDescription = spoken })
-                }
+                // GitHub's greens: a column a week, newest at the end. A circle is a day with jama’ah.
+                val greens = if (c.surface.luminance() < .5f)
+                    listOf(Color(0xFF0E4429), Color(0xFF006D32), Color(0xFF26A641), Color(0xFF39D353))
+                    else listOf(Color(0xFF9BE9A8), Color(0xFF40C463), Color(0xFF30A14E), Color(0xFF216E39))
+                val none = c.onSurface.copy(alpha = .1f)
+                val square = MaterialTheme.shapes.extraSmall
                 fun initial(w: Int) = java.time.DayOfWeek.of(w).getDisplayName(TextStyle.NARROW, Lang.locale)
-                val week = listOf(7, 1, 2, 3, 4, 5, 6)
-                if (all == 0) {
-                    Row { week.forEach { Text(initial(it), Modifier.weight(1f), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) } }
-                    val cells = List(month.dayOfWeek.value % 7) { null } +
-                        (1..month.lengthOfMonth()).map { month.withDayOfMonth(it) }
-                    cells.chunked(7).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            repeat(7) { n ->
-                                val d = row.getOrNull(n)
-                                val box = Modifier.weight(1f).height(28.dp)
-                                if (d == null) Spacer(box) else Cell(d, box)
-                            }
-                        }
+                // At least 18 weeks, so a new log still fills the card.
+                val from = minOf(weekOf(r.first ?: r.today), weekOf(r.today).minusWeeks(17))
+                val weeks = ChronoUnit.WEEKS.between(from, weekOf(r.today)).toInt() + 1
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        listOf(7, 1, 2, 3, 4, 5, 6).forEach { Box(Modifier.height(16.dp), Alignment.Center) {
+                            Text(initial(it), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) } }
                     }
-                } else {
-                    // A column a week, newest at the end; at least 18 so a new log still fills the card.
-                    val from = minOf(weekOf(r.first ?: r.today), weekOf(r.today).minusWeeks(17))
-                    val weeks = ChronoUnit.WEEKS.between(from, weekOf(r.today)).toInt() + 1
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            week.forEach { Box(Modifier.height(18.dp), Alignment.Center) {
-                                Text(initial(it), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant) } }
-                        }
-                        LazyRow(reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            items(weeks) { back ->
-                                val start = weekOf(r.today).minusWeeks(back.toLong())
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    repeat(7) { n ->
-                                        val d = start.plusDays(n.toLong())
-                                        if (d > r.today) Spacer(Modifier.size(18.dp)) else Cell(d, Modifier.size(18.dp))
+                    LazyRow(reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        items(weeks) { back ->
+                            val start = weekOf(r.today).minusWeeks(back.toLong())
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                repeat(7) { n ->
+                                    val day = start.plusDays(n.toLong())
+                                    if (day > r.today) Spacer(Modifier.size(16.dp)) else {
+                                        val logged = (0..4).map { r.at(day, it) }
+                                        val done = logged.count { it.done() }
+                                        val together = logged.count { it == Status.JAMAAH }
+                                        val shape = if (together > 0) CircleShape else square
+                                        // Five prayers into four shades.
+                                        val color = if (done == 0) none else greens[(done * 4 + 4) / 5 - 1]
+                                        val spoken = "${day.format(date)}, $done/5, ${tr("Jama’ah")} $together"
+                                        Box(Modifier.size(16.dp).clip(shape).background(color)
+                                            .then(if (day == picked) Modifier.border(2.dp, c.onSurface, shape) else Modifier)
+                                            .clickable { picked = day }
+                                            .semantics { contentDescription = spoken })
                                     }
                                 }
                             }
                         }
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(12.dp).background(greens[2], CircleShape))
+                    Text(tr("Jama’ah"), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Less"), style = MaterialTheme.typography.labelSmall)
+                    (listOf(none) + greens).forEach { Box(Modifier.size(12.dp).background(it, square)) }
+                    Text(tr("More"), style = MaterialTheme.typography.labelSmall)
+                }
                 // The tapped day. A prayer opens the logging drawer.
                 picked?.let { p ->
                     Text(p.format(date), style = MaterialTheme.typography.labelLarge)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         repeat(5) { i ->
-                            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable { edit(p, i) }.padding(vertical = 8.dp),
+                            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                                .combinedClickable(onLongClick = { jamaah(p, i) }) { edit(p, i) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 StatusBadge(r.at(p, i), 40, CircleShape)
                                 Text(prayerName(i, p), style = MaterialTheme.typography.labelSmall)
@@ -193,6 +190,28 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                         }
                     }
                 }
+            }
+
+            Panel(tr("In jama’ah")) {
+                val together = r.count(days) { it == Status.JAMAAH }
+                val made = r.count(days) { it.done() }
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(Lang.digits("$together"), style = MaterialTheme.typography.displayMedium)
+                    Text(tr("{0}% of prayers made", if (made == 0) 0 else together * 100 / made),
+                        Modifier.padding(bottom = 8.dp), color = c.onSurfaceVariant)
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(5) { i ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            SkyGlyph(Sky.entries[i], c.primary, Modifier.size(24.dp))
+                            Text(Lang.digits("${days.count { r.at(it, i) == Status.JAMAAH }}"),
+                                style = MaterialTheme.typography.titleMedium)
+                            Text(tr(PRAYERS[i]), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                if (together == 0) Text(tr("Touch and hold a prayer to log it in jama’ah."),
+                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
 
             Panel(tr("Prayer breakdown")) {

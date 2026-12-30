@@ -245,5 +245,14 @@
   "See your prayer patterns and progress.": "আপনার নামাজের ধারা ও অগ্রগতি দেখুন।",
   "All": "সব",
   "No prayers logged yet": "এখনো কোনো নামাজ লগ করা হয়নি",
-  "Log a prayer": "নামাজ লগ করুন"
+  "Log a prayer": "নামাজ লগ করুন",
+  "Jama’ah": "জামাত",
+  "Logged": "লগ হয়েছে",
+  "Got it": "বুঝেছি",
+  "Tap a prayer to choose how you prayed it. Touch and hold it to log it in jama’ah.": "কীভাবে পড়েছেন তা বাছতে নামাজে ট্যাপ করুন। জামাতে লগ করতে চেপে ধরে রাখুন।",
+  "Touch and hold a prayer to log it in jama’ah.": "জামাতে লগ করতে নামাজ চেপে ধরে রাখুন।",
+  "In jama’ah": "জামাতে",
+  "{0}% of prayers made": "আদায় করা নামাজের {0}%",
+  "Less": "কম",
+  "More": "বেশি"
 }

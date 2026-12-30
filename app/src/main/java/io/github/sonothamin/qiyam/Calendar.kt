@@ -68,7 +68,7 @@ fun rememberRecord(cfg: Config, db: Db, version: Int): Record {
 
 @Composable
 fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
-              set: (LocalDate, Int, Status) -> Unit) {
+              set: (LocalDate, Int, Status) -> Unit, jamaah: (LocalDate, Int) -> Unit) {
     val record = rememberRecord(cfg, db, version)
     val today = record.today
     val city = cfg.here
@@ -150,7 +150,7 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                                                     val st = record.at(d, i)
                                                     if (st != Status.NONE) drawArc(when {
                                                         st == Status.QADHA -> c.tertiary
-                                                        st == Status.PRAYED -> c.primary
+                                                        st.onTime() -> c.primary
                                                         st == Status.MISSED -> c.error
                                                         else -> c.outline
                                                     }, -90f + i * 72f + 6f, 60f, false, Offset(w / 2, w / 2),
@@ -198,8 +198,10 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                 repeat(5) { i ->
                     val open = starts == null || !starts[i].isAfter(now)
                     val status = record.at(picked, i)
-                    Surface(onClick = { edit(picked, i) }, enabled = open, shape = itemShape(), color = c.surfaceContainer) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                    Surface(shape = itemShape(), color = c.surfaceContainer) {
+                        Row(Modifier.fillMaxWidth()
+                            .combinedClickable(enabled = open, onLongClick = { jamaah(picked, i) }) { edit(picked, i) }
+                            .padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             StatusBadge(status, 40, CircleShape, locked = !open)
                             Text(prayerName(i, picked), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

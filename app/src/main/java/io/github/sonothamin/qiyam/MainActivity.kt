@@ -86,6 +86,21 @@ class MainActivity : ComponentActivity() {
                 var version by remember { mutableIntStateOf(0) }
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
+                var teach by remember { mutableStateOf(false) }
+                val buzz = LocalView.current
+                // Every log from the screens comes through here.
+                val put: (LocalDate, Int, Status) -> Unit = { d, p, s ->
+                    db.set(d, p, s); version++
+                    if (s != Status.NONE) {
+                        // The reminder for the running prayer has been answered.
+                        if (running(cfg, d, p)) getSystemService(android.app.NotificationManager::class.java).cancel(p)
+                        if (!prefs.getBoolean("taught_log", false)) teach = true
+                    }
+                }
+                val jamaah = { d: LocalDate, p: Int ->
+                    buzz.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    put(d, p, Status.JAMAAH)
+                }
                 BackHandler(tab != 0) { tab = 0 }
                 LaunchedEffect(openInsights) { if (openInsights) { tab = 2; openInsights = false } }
                 Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
@@ -104,19 +119,20 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().padding(pad).then(ground)) {
                         if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
                         else when (tab) {
-                            0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit) { tab = 4 }
-                            1 -> LogScreen(cfg, db, version + resumes, edit,
-                                set = { d, p, s ->
-                                    db.set(d, p, s); version++
-                                    // The reminder for the running prayer has been answered.
-                                    if (s != Status.NONE && running(cfg, d, p))
-                                        getSystemService(android.app.NotificationManager::class.java).cancel(p)
-                                })
-                            2 -> InsightsScreen(cfg, db, version + resumes, edit) { tab = 1 }
+                            0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit, jamaah) { tab = 4 }
+                            1 -> LogScreen(cfg, db, version + resumes, edit, put, jamaah)
+                            2 -> InsightsScreen(cfg, db, version + resumes, edit, jamaah) { tab = 1 }
                             3 -> Qibla(cfg.here ?: place)
                             else -> Settings(cfg, ::save, db, { tab = 0 }) { version++ }
                         }
                     }
+                }
+                if (teach) {
+                    val done: () -> Unit = { prefs.edit().putBoolean("taught_log", true).apply(); teach = false }
+                    AlertDialog(onDismissRequest = done, icon = { Icon(Icons.Rounded.Groups, null) },
+                        title = { Text(tr("Logged")) },
+                        text = { Text(tr("Tap a prayer to choose how you prayed it. Touch and hold it to log it in jama’ah.")) },
+                        confirmButton = { TextButton(done) { Text(tr("Got it")) } })
                 }
                 editing?.let { (date, i) ->
                     val view = LocalView.current
@@ -125,11 +141,9 @@ class MainActivity : ComponentActivity() {
                     val running = running(cfg, date, i)
                     fun log(s: Status) {
                         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                        db.set(date, i, s); version++; editing = null
-                        // The reminder for the running prayer has been answered.
-                        if (running && s != Status.NONE) getSystemService(android.app.NotificationManager::class.java).cancel(i)
+                        put(date, i, s); editing = null
                     }
-                    val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1)
+                    val choices = if (running) listOf(Status.PRAYED, Status.JAMAAH, Status.EXCUSED) else Status.entries.drop(1)
                     ModalBottomSheet(onDismissRequest = { editing = null }) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             KuficName(i, 48, date = date)
@@ -142,7 +156,7 @@ class MainActivity : ComponentActivity() {
                                             else androidx.compose.ui.graphics.Color.Transparent)
                                         .selectable(s == logged, role = Role.RadioButton) { log(s) }.padding(4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally) {
-                                        StatusBadge(s, 64, CircleShape); Text(tr(s.label))
+                                        StatusBadge(s, 52, CircleShape); Text(tr(s.label))
                                     }
                                 }
                             }

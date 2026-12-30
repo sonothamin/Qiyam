@@ -107,7 +107,7 @@ private fun Band(f: Forbidden, active: Boolean) {
 
 @Composable
 fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
-          settings: () -> Unit) {
+          jamaah: (LocalDate, Int) -> Unit, settings: () -> Unit) {
     var now by remember(city) { mutableStateOf(ZonedDateTime.now(ZoneId.of(city.zone))) }
     // The clock ticks only while the screen is visible, and catches up at once on return.
     val owner = LocalLifecycleOwner.current
@@ -149,7 +149,8 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                     val bands = today.forbidden.filter { it.prayer == i }
                     Column(Modifier.fillMaxWidth()
                         .background(if (i == highlight) c.secondaryContainer else c.surfaceContainer)
-                        .clickable(enabled = open) { edit(date, i) }.padding(12.dp),
+                        .combinedClickable(enabled = open, onLongClick = { jamaah(date, i) }) { edit(date, i) }
+                        .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // The noon band comes before Dhuhr; the others follow their prayer.
                         if (i == 1) bands.forEach { Band(it, now in it) }
