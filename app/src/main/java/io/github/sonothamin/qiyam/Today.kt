@@ -52,7 +52,8 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(left(now, to), style = MaterialTheme.typography.displayMedium, color = c.onSurface)
-                Text("${from.clock()} – ${to.clock()}", style = MaterialTheme.typography.bodyMedium,
+                Text(if (current != null || forbidden != null) "${from.clock()} – ${to.clock()}"
+                    else tr("At {0}", to.clock()), style = MaterialTheme.typography.bodyMedium,
                     color = c.onSurfaceVariant)
             }
             if (current != null && status != null) Button({ edit(current.date, current.prayer) },
@@ -60,6 +61,13 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
                 Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (status == Status.NONE) tr("Log") else tr(status.label))
+            }
+            // With nothing to log, a forbidden time says so where the button would be.
+            else if (forbidden != null) Row(Modifier.border(1.dp, accent, CircleShape)
+                .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NoEntry(18.dp)
+                Text(tr("Forbidden"), style = MaterialTheme.typography.labelLarge, color = accent)
             }
         }
         // The time remaining in what is on now; it drains as the waqt runs out.
