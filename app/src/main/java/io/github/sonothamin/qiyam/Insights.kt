@@ -131,13 +131,14 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
             }
 
             Panel(tr("Prayer activity")) {
-                // Prayers down the side, dates across, newest at the end. A circle is jama’ah.
+                // Prayers down the side, dates across, newest at the end. A six-sided cookie is jama’ah.
                 val dark = c.surface.luminance() < .5f
                 val prayed = if (dark) Color(0xFF7FA98D) else Color(0xFF4F7D61)
                 val qadha = if (dark) Color(0xFFC2A878) else Color(0xFF9C7F4A)
                 val missed = if (dark) Color(0xFFA97874) else Color(0xFFB5706A)
                 val none = c.onSurface.copy(alpha = .08f)
                 val square = MaterialTheme.shapes.extraSmall
+                val together = MaterialShapes.Cookie6Sided.toShape()
                 fun fill(st: Status) = when (st) {
                     Status.PRAYED, Status.JAMAAH -> prayed
                     Status.QADHA -> qadha
@@ -177,7 +178,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                                 repeat(5) { i ->
                                     val st = r.at(day, i)
                                     Box(Modifier.size(20.dp).background(fill(st),
-                                        if (st == Status.JAMAAH) CircleShape else square))
+                                        if (st == Status.JAMAAH) together else square))
                                 }
                             }
                         }
@@ -188,7 +189,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(Status.PRAYED, Status.JAMAAH, Status.QADHA, Status.MISSED, Status.EXCUSED).forEach { st ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.size(12.dp).background(fill(st), if (st == Status.JAMAAH) CircleShape else square))
+                            Box(Modifier.size(12.dp).background(fill(st), if (st == Status.JAMAAH) together else square))
                             Text(tr(st.label), style = MaterialTheme.typography.labelMedium)
                         }
                     }
@@ -201,7 +202,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                             Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
                                 .combinedClickable(onLongClick = { jamaah(p, i) }) { edit(p, i) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                StatusBadge(r.at(p, i), 40, CircleShape)
+                                StatusBadge(r.at(p, i), 40, if (r.at(p, i) == Status.JAMAAH) together else CircleShape)
                                 Text(prayerName(i, p), style = MaterialTheme.typography.labelSmall)
                             }
                         }
