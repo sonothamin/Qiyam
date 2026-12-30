@@ -31,10 +31,6 @@ class RowPrayerWidget : PrayerWidget()
 private fun RemoteViews.write(id: Int, text: CharSequence) = setTextViewText(id, Lang.digits(text.toString()))
 
 object Widgets {
-    /** Short hours, without am or pm, so two fit on a line. */
-    private fun span(from: ZonedDateTime, to: ZonedDateTime) =
-        DateTimeFormatter.ofPattern("h:mm").let { "${from.format(it)} – ${to.format(it)}" }
-
     /** The day's times with sunrise, marking the prayer the widget is showing. */
     private fun strip(ctx: Context, v: RemoteViews, today: Day, shown: Int, next: Window) {
         val short = DateTimeFormatter.ofPattern("h:mm")
@@ -107,7 +103,6 @@ object Widgets {
             v.setViewVisibility(R.id.content, View.VISIBLE)
             v.setViewVisibility(R.id.empty, View.GONE)
             v.write(R.id.name, prayerName(prayer, (current ?: m.next).date))
-            v.write(R.id.arabic, arabicName(prayer, (current ?: m.next).date))
             v.setViewVisibility(R.id.name, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.state, if (forbidden == null) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.caution, if (forbidden == null) View.GONE else View.VISIBLE)
@@ -119,18 +114,14 @@ object Widgets {
             v.setProgressBar(R.id.progress, 1000, done, false)
             v.write(R.id.to, tr(if (running) "Until {0}" else "At {0}", to.clock()))
             v.write(R.id.next, next)
-            // The 4x1 lists what is on and what follows, with their hours.
-            v.setViewVisibility(R.id.nowRow, if (running) View.VISIBLE else View.GONE)
-            v.write(R.id.span, span(from, to))
-            v.write(R.id.nextName, following)
-            v.write(R.id.nextSpan, span(m.next.start, m.next.end))
-            v.write(R.id.date,
-                DateTimeFormatter.ofPattern("d MMMM").format(HijrahDate.from(date)) + " · " + city.name)
-            if (layout == R.layout.widget_prayer) {
+            // The 4x2 and 4x1 share the arch and the Kufi name.
+            if (layout != R.layout.widget_prayer_small) {
                 val on = (current ?: m.next).date
                 v.setImageViewBitmap(R.id.arch, widgetArch)
                 v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabicName(prayer, on)))
                 v.setContentDescription(R.id.kufi, arabicName(prayer, on))
+            }
+            if (layout == R.layout.widget_prayer) {
                 v.write(R.id.city, city.name)
                 v.write(R.id.date,
                     DateTimeFormatter.ofPattern("d MMMM y").format(HijrahDate.from(date)))
