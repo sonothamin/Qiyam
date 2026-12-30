@@ -8,12 +8,17 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.HapticFeedbackConstants
 import android.view.Surface
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -70,7 +75,8 @@ fun Qibla(place: City) {
                 val now = Math.toDegrees(SensorManager.getOrientation(turned, FloatArray(3))[0].toDouble())
                     .toFloat() + declination
                 val old = heading
-                heading = if (old == null) now else old + ((now - old) % 360 + 540).mod(360f).minus(180) * .15f
+                // The first reading too takes the short way round from north.
+                heading = if (old == null) (now + 540).mod(360f) - 180 else old + ((now - old) % 360 + 540).mod(360f).minus(180) * .15f
             }
             override fun onAccuracyChanged(s: Sensor, accuracy: Int) {
                 unsure = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW
@@ -80,10 +86,14 @@ fun Qibla(place: City) {
         onPauseOrDispose { sensors.unregisterListener(listener) }
     }
 
-    val turn = heading ?: 0f
+    // The dial swings to each reading, so opening the screen does not jump.
+    val turn by animateFloatAsState(heading ?: 0f, spring(stiffness = Spring.StiffnessLow), label = "heading")
+    // Nothing to say until the compass has answered.
+    val shown by animateFloatAsState(if (heading != null || sensor == null) 1f else 0f, tween(500), label = "reading")
     // How far to turn: positive is clockwise.
     val off = (bearing - turn + 540).mod(360f) - 180
-    val aligned = heading != null && abs(off) <= 4
+    // Not while the dial is still sweeping past on its way.
+    val aligned = heading?.let { abs(it - turn) < 4 && abs(off) <= 4 } == true
     LaunchedEffect(aligned) { if (aligned) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
 
     val c = MaterialTheme.colorScheme
@@ -141,6 +151,7 @@ fun Qibla(place: City) {
         Text(if (sensor == null) tr("{0}° from north", bearing.roundToInt())
             else if (aligned) tr("Facing the Qibla")
             else tr(if (off > 0) "Turn right {0}°" else "Turn left {0}°", abs(off).roundToInt()),
+            modifier = Modifier.alpha(shown),
             style = MaterialTheme.typography.headlineMedium, color = if (aligned) c.primary else c.onSurface)
         Text(if (sensor == null) tr("This phone has no compass") else tr("Qibla {0}° · {1}", bearing.roundToInt(), place.name),
             style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
