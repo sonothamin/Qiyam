@@ -48,6 +48,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
+    implementation("nl.dionsegijn:konfetti-compose:2.0.5")
     testImplementation("junit:junit:4.13.2")
     // Android's own org.json is only a stub in local tests.
     testImplementation("org.json:json:20240303")

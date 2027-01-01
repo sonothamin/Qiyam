@@ -1,4 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 package io.github.sonothamin.qiyam
 
 import android.content.Context
@@ -10,6 +9,7 @@ import android.os.Vibrator
 import android.provider.Settings
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,9 +28,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
+import java.util.concurrent.TimeUnit
 import kotlin.math.*
-import kotlin.random.Random
+import nl.dionsegijn.konfetti.compose.KonfettiView
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.Spread
+import nl.dionsegijn.konfetti.core.emitter.Emitter
 
 /** What the last log sets off, and where on the screen it starts. */
 object Celebrate {
@@ -45,7 +49,8 @@ object Celebrate {
     fun logged(context: Context, status: Status, date: LocalDate, prayer: Int) {
         if (status != Status.PRAYED && status != Status.JAMAAH && status != Status.QADHA) return
         buzz(context, status)
-        if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f)
+        if (!reduceMotion &&
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f)
             event = Event(status, press, date to prayer)
     }
 
@@ -100,7 +105,7 @@ fun Modifier.trackPress(): Modifier = composed {
     }
 }
 
-/** Drawn over the whole app: the lattice blooming, and a ring and gold dust around the logged badge. */
+/** Drawn over the whole app: golden fireworks for a prayer, the lattice blooming for jama’ah. */
 @Composable
 fun CelebrationOverlay() {
     val event = Celebrate.event ?: return
@@ -109,26 +114,20 @@ fun CelebrationOverlay() {
     val time = remember(event) { Animatable(0f) }
     var origin by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(event) {
-        time.animateTo(1f, tween(if (together) 1400 else 1600, easing = LinearEasing))
+        // The confetti needs longer than the ripple to fall and fade.
+        time.animateTo(1f, tween(if (together) 1400 else 2600, easing = LinearEasing))
         if (Celebrate.event === event) Celebrate.event = null
     }
-
     val ink = MaterialTheme.colorScheme.primary
-    val gold = if (MaterialTheme.colorScheme.surface.luminance() < .5f) Color(0xFFF2C66D) else Color(0xFFA87514)
     val tile = latticeBrush(context.resources, ink)
-    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
-    val dust = remember(event) {
-        List(18) { Triple(Random.nextFloat() * 2 * PI.toFloat(), 30 + Random.nextFloat() * 50, Random.nextFloat()) }
-    }
 
-    Canvas(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }) {
-        val corner = origin ?: return@Canvas
-        val at = if (event.at == Offset.Unspecified) center else event.at - corner
-        val t = time.value
-        val fade = ((1f - t) / .35f).coerceIn(0f, 1f)
-
-        if (together && !reduceMotion) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }) {
+        val corner = origin ?: return@Box
+        if (together) Canvas(Modifier.fillMaxSize()) {
             // A ring of lit lattice travels from the finger to the farthest corner.
+            val at = if (event.at == Offset.Unspecified) center else event.at - corner
+            val t = time.value
+            val fade = ((1f - t) / .35f).coerceIn(0f, 1f)
             val band = 180.dp.toPx()
             val far = hypot(max(at.x, size.width - at.x), max(at.y, size.height - at.y))
             val r = max(1f, (far + band) * FastOutSlowInEasing.transform(t))
@@ -144,47 +143,26 @@ fun CelebrationOverlay() {
             drawRect(ring(.7f * fade), blendMode = BlendMode.DstIn)
             drawContext.canvas.restore()
         }
-
-        // Centred on the prayer's badge; on the finger only if that badge is out of sight.
-        val badge = Celebrate.badges[event.key]?.takeIf {
-            it.isAttached && it.boundsInWindow().height >= it.size.height / 2f
-        }
-        val spot = badge?.let {
-            it.positionOnScreen() + Offset(it.size.width / 2f, it.size.height / 2f) - corner
-        } ?: at
-        val edge = badge?.let { it.size.width / 2f } ?: 24.dp.toPx()
-
-        // An outline leaves the badge, turning from a circle into a scalloped cookie.
-        val grow = if (reduceMotion) .3f else LinearOutSlowInEasing.transform((t / .6f).coerceAtMost(1f))
-        val d = (edge + 22.dp.toPx() * grow) * 2
-        val shape = Path().apply {
-            val cubics = morph.asCubics(if (reduceMotion) 1f else grow)
-            moveTo(cubics.first().anchor0X, cubics.first().anchor0Y)
-            cubics.forEach {
-                cubicTo(it.control0X, it.control0Y, it.control1X, it.control1Y, it.anchor1X, it.anchor1Y)
+        if (event.status == Status.PRAYED) {
+            val parties = remember(event) {
+                // Bursts from the prayer's badge; from the finger only if that badge is out of sight.
+                val badge = Celebrate.badges[event.key]?.takeIf {
+                    it.isAttached && it.boundsInWindow().height >= it.size.height / 2f
+                }
+                val spot = badge?.let {
+                    it.positionOnScreen() + Offset(it.size.width / 2f, it.size.height / 2f)
+                } ?: event.at
+                val at = if (spot == Offset.Unspecified) Position.Relative(.5, .4)
+                    else Position.Absolute(spot.x - corner.x, spot.y - corner.y)
+                val burst = Party(speed = 8f, maxSpeed = 28f, damping = .9f, spread = Spread.ROUND,
+                    colors = listOf(0xFFC94A, 0xFFE08A, 0xF2A900, 0xFFF3C4).map { it or 0xFF000000.toInt() },
+                    timeToLive = 1200L, fadeOutEnabled = true, position = at,
+                    emitter = Emitter(80, TimeUnit.MILLISECONDS).max(70))
+                // A second, smaller pop just after, like a firework.
+                listOf(burst, burst.copy(delay = 220, maxSpeed = 18f,
+                    emitter = Emitter(60, TimeUnit.MILLISECONDS).max(30)))
             }
-            close()
-        }
-        translate(spot.x - d / 2, spot.y - d / 2) {
-            scale(d, d, Offset.Zero) {
-                drawPath(shape, ink, alpha = if (reduceMotion) fade else 1f - grow, style = Stroke(3.dp.toPx() / d))
-            }
-        }
-
-        // Gold dust for praying alone: dots and tiny arches that drift up once, with no flicker.
-        if (event.status == Status.PRAYED && !reduceMotion) dust.forEachIndexed { i, (angle, reach, late) ->
-            val life = ((t - late * .25f) / .75f).coerceIn(0f, 1f)
-            val out = edge + reach.dp.toPx() * .6f * LinearOutSlowInEasing.transform(life)
-            val p = spot + Offset(cos(angle) * out, sin(angle) * out - 20.dp.toPx() * life)
-            val alpha = sin(life * PI.toFloat())
-            val s = (2 + late * 3).dp.toPx()
-            if (i % 3 != 0) drawCircle(gold, s * .6f, p, alpha)
-            else drawPath(Path().apply {
-                moveTo(p.x - s, p.y + s); lineTo(p.x - s, p.y)
-                quadraticTo(p.x - s, p.y - s, p.x, p.y - s * 1.7f)
-                quadraticTo(p.x + s, p.y - s, p.x + s, p.y)
-                lineTo(p.x + s, p.y + s); close()
-            }, gold, alpha)
+            KonfettiView(Modifier.fillMaxSize(), parties)
         }
     }
 }
