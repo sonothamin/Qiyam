@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.time.*
 import java.time.chrono.HijrahDate
@@ -41,13 +42,16 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
     val paper = if (forbidden != null) soft else c.surfaceContainer
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(paper).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // What it is, with its Arabic name facing it.
+        // What it is, with its Arabic facing it.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (forbidden != null) NoEntry(20.dp)
             Text(if (forbidden != null) tr("Forbidden · {0}", tr(forbidden.label))
                 else prayerName(shown.prayer, shown.date) + " " + if (current != null) tr("now") else tr("next"),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = accent)
-            KuficName(shown.prayer, 28, date = shown.date, color = accent)
+            // No prayer is on in a forbidden time, so the Arabic names the prohibition instead.
+            if (forbidden != null) Text(FORBIDDEN_ARABIC, Modifier.clearAndSetSemantics {},
+                fontFamily = Kufi, fontSize = 28.sp, color = accent, maxLines = 1, softWrap = false)
+            else KuficName(shown.prayer, 28, date = shown.date, color = accent)
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
@@ -61,13 +65,6 @@ private fun Hero(now: ZonedDateTime, forbidden: Forbidden?, current: Window?, ga
                 Icon(if (status == Status.NONE) Icons.Rounded.Add else Icons.Rounded.Check, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (status == Status.NONE) tr("Log") else tr(status.label))
-            }
-            // With nothing to log, a forbidden time says so where the button would be.
-            else if (forbidden != null) Row(Modifier.border(1.dp, accent, CircleShape)
-                .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                NoEntry(18.dp)
-                Text(tr("Forbidden"), style = MaterialTheme.typography.labelLarge, color = accent)
             }
         }
         // The time remaining in what is on now; it drains as the waqt runs out.

@@ -82,6 +82,9 @@ private val ARABIC = listOf("الفجر", "الظهر", "العصر", "المغ�
 fun arabicName(prayer: Int, date: java.time.LocalDate?) =
     if (date != null && jumuah(prayer, date)) "الجمعة" else ARABIC[prayer]
 
+/** Shown in Kufic in place of a prayer's name during a forbidden time. */
+const val FORBIDDEN_ARABIC = "وقت النهي"
+
 /** The prayer's name in Kufic, faint enough to read as part of the surface. */
 @Composable
 fun KuficName(prayer: Int, size: Int, modifier: Modifier = Modifier, date: java.time.LocalDate? = null,

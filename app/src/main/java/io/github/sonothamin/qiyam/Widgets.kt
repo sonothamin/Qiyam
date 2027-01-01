@@ -118,8 +118,9 @@ object Widgets {
             if (layout != R.layout.widget_prayer_small) {
                 val on = (current ?: m.next).date
                 v.setImageViewBitmap(R.id.arch, widgetArch)
-                v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabicName(prayer, on)))
-                v.setContentDescription(R.id.kufi, arabicName(prayer, on))
+                val arabic = if (forbidden != null) FORBIDDEN_ARABIC else arabicName(prayer, on)
+                v.setImageViewBitmap(R.id.kufi, kufi(ctx, arabic))
+                v.setContentDescription(R.id.kufi, arabic)
             }
             if (layout == R.layout.widget_prayer) {
                 v.write(R.id.city, city.name)
