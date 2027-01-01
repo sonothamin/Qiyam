@@ -11,7 +11,7 @@ android {
         targetSdk = 37
         // CI counts up, as Play refuses a repeated code.
         versionCode = System.getenv("VERSION_CODE")?.toInt() ?: 1
-        versionName = "1.0.0"
+        versionName = "1.0.1"
     }
     buildFeatures { compose = true }
     val keystore = System.getenv("KEYSTORE_FILE")

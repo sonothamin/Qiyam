@@ -72,18 +72,19 @@ jobs:
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: debug
+    needs: [debug, release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: qiyam-debug, path: apk }
-      - name: Publish the beta
+        with: { name: qiyam-release, path: out }
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv apk/*.apk "Qiyam-$GITHUB_REF_NAME-debug.apk"
-          gh release create "$GITHUB_REF_NAME" "Qiyam-$GITHUB_REF_NAME-debug.apk" --prerelease \
-            --title "Qiyam $GITHUB_REF_NAME beta" --notes-file "docs/release-notes/$GITHUB_REF_NAME.md"
+          # An unsigned build has another file name, so this fails rather than publishing it.
+          mv out/apk/release/app-release.apk "Qiyam-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "Qiyam-$GITHUB_REF_NAME.apk" \
+            --title "Qiyam $GITHUB_REF_NAME" --notes-file "docs/release-notes/$GITHUB_REF_NAME.md"
