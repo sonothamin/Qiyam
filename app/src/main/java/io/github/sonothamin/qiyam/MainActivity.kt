@@ -92,9 +92,10 @@ class MainActivity : ComponentActivity() {
                 var editing by remember { mutableStateOf<Pair<LocalDate, Int>?>(null) }
                 val edit = { d: LocalDate, p: Int -> editing = d to p }
                 var taught by remember { mutableStateOf(prefs.getBoolean("taught_spotlight", false)) }
-                val buzz = LocalView.current
                 // Every log from the screens comes through here.
                 val put: (LocalDate, Int, Status) -> Unit = { d, p, s ->
+                    // Only a change is celebrated, not logging the same thing again.
+                    if (db.day(d)[p] != s) Celebrate.logged(this@MainActivity, s)
                     db.set(d, p, s); version++
                     if (s != Status.NONE) {
                         if (jumuah(p, d)) getSystemService(android.app.NotificationManager::class.java)
@@ -103,35 +104,35 @@ class MainActivity : ComponentActivity() {
                         if (running(cfg, d, p)) getSystemService(android.app.NotificationManager::class.java).cancel(p)
                     }
                 }
-                val jamaah = { d: LocalDate, p: Int ->
-                    buzz.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    put(d, p, Status.JAMAAH)
-                }
-                BackHandler(tab != 0) { tab = 0 }
-                LaunchedEffect(openInsights) { if (openInsights) { tab = 2; openInsights = false } }
-                Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
-                    if (cfg.name != null && cfg.place != null && tab < 4) NavigationBar {
-                        listOf("Home" to Icons.Rounded.Home, "Log" to Icons.Rounded.DateRange,
-                            "Insights" to Icons.Rounded.BarChart,
-                            "Qibla" to ImageVector.vectorResource(R.drawable.ic_qibla)).forEachIndexed { i, (label, icon) ->
-                            NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(tr(label)) })
+                val jamaah = { d: LocalDate, p: Int -> put(d, p, Status.JAMAAH) }
+                Box(Modifier.fillMaxSize().trackPress()) {
+                    BackHandler(tab != 0) { tab = 0 }
+                    LaunchedEffect(openInsights) { if (openInsights) { tab = 2; openInsights = false } }
+                    Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
+                        if (cfg.name != null && cfg.place != null && tab < 4) NavigationBar {
+                            listOf("Home" to Icons.Rounded.Home, "Log" to Icons.Rounded.DateRange,
+                                "Insights" to Icons.Rounded.BarChart,
+                                "Qibla" to ImageVector.vectorResource(R.drawable.ic_qibla)).forEachIndexed { i, (label, icon) ->
+                                NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icon, null) }, label = { Text(tr(label)) })
+                            }
+                        }
+                    }) { pad ->
+                        val name = cfg.name
+                        val place = cfg.place
+                        // Onboarding has its own arch, so the lattice starts after it.
+                        val ground = if (name == null || place == null) Modifier else Modifier.lattice()
+                        Box(Modifier.fillMaxSize().padding(pad).then(ground)) {
+                            if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
+                            else when (tab) {
+                                0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit, jamaah) { tab = 4 }
+                                1 -> LogScreen(cfg, db, version + resumes, edit, put, jamaah)
+                                2 -> InsightsScreen(cfg, db, version + resumes, edit, jamaah) { tab = 1 }
+                                3 -> Qibla(cfg.here ?: place)
+                                else -> Settings(cfg, ::save, db, { tab = 0 }) { version++ }
+                            }
                         }
                     }
-                }) { pad ->
-                    val name = cfg.name
-                    val place = cfg.place
-                    // Onboarding has its own arch, so the lattice starts after it.
-                    val ground = if (name == null || place == null) Modifier else Modifier.lattice()
-                    Box(Modifier.fillMaxSize().padding(pad).then(ground)) {
-                        if (name == null || place == null) Onboarding(cfg, db) { version++; save(it) }
-                        else when (tab) {
-                            0 -> Today(name, cfg.here ?: place, cfg.hanafi, cfg.calc, db, version + resumes, edit, jamaah) { tab = 4 }
-                            1 -> LogScreen(cfg, db, version + resumes, edit, put, jamaah)
-                            2 -> InsightsScreen(cfg, db, version + resumes, edit, jamaah) { tab = 1 }
-                            3 -> Qibla(cfg.here ?: place)
-                            else -> Settings(cfg, ::save, db, { tab = 0 }) { version++ }
-                        }
-                    }
+                    CelebrationOverlay()
                 }
                 editing?.let { (date, i) ->
                     val view = LocalView.current
@@ -139,7 +140,9 @@ class MainActivity : ComponentActivity() {
                     // While the waqt is running there is nothing yet to miss or make up.
                     val running = running(cfg, date, i)
                     fun log(s: Status) {
-                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        // Prayed and Qadha have their own feel, from Celebrate.
+                        if (s != Status.PRAYED && s != Status.QADHA)
+                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                         put(date, i, s); editing = null
                     }
                     val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1) - Status.JAMAAH
@@ -148,7 +151,7 @@ class MainActivity : ComponentActivity() {
                     var spot by remember { mutableStateOf<Rect?>(null) }
                     fun learned() { prefs.edit().putBoolean("taught_spotlight", true).apply(); taught = true }
                     ModalBottomSheet(onDismissRequest = { editing = null }, sheetState = sheet) {
-                        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().trackPress().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             KuficName(i, 48, date = date)
                             Text(prayerName(i, date), style = MaterialTheme.typography.headlineMedium)
                             Spacer(Modifier.height(24.dp))
@@ -167,7 +170,6 @@ class MainActivity : ComponentActivity() {
                                         .combinedClickable(role = Role.RadioButton,
                                             onLongClickLabel = if (holds) tr("Jama’ah") else null,
                                             onLongClick = if (holds) ({
-                                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                                                 put(date, i, Status.JAMAAH); editing = null
                                             }) else null) { log(s) }
                                         .semantics { selected = shown == logged }.padding(4.dp),
@@ -182,9 +184,9 @@ class MainActivity : ComponentActivity() {
                         if (!taught && target != null && sheet.currentValue != SheetValue.Hidden)
                             Spotlight(target, hold = {
                                 learned()
-                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                Celebrate.press = target.center
                                 put(date, i, Status.JAMAAH); editing = null
-                            }, tap = { learned(); log(Status.PRAYED) }, skip = ::learned)
+                            }, tap = { learned(); Celebrate.press = target.center; log(Status.PRAYED) }, skip = ::learned)
                     }
                 }
             } }

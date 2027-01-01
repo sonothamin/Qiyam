@@ -29,18 +29,7 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun Modifier.lattice(): Modifier {
-    val res = LocalResources.current
-    val ink = MaterialTheme.colorScheme.primary
-    val width = with(LocalDensity.current) { 104.dp.roundToPx() }
-    val tile = remember(res, ink, width) {
-        val art = res.getDrawable(R.drawable.pattern, null).mutate()
-        val height = (width * art.intrinsicHeight / art.intrinsicWidth.toFloat()).roundToInt()
-        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
-        art.setTint(ink.toArgb())
-        art.setBounds(0, 0, width, height)
-        art.draw(android.graphics.Canvas(bitmap))
-        ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
-    }
+    val tile = latticeBrush(LocalResources.current, MaterialTheme.colorScheme.primary)
     return clipToBounds().drawBehind {
         val corner = Offset(if (layoutDirection == LayoutDirection.Rtl) 0f else size.width, 0f)
         val reach = size.minDimension
@@ -52,5 +41,20 @@ fun Modifier.lattice(): Modifier {
         drawRect(Brush.radialGradient(0f to shade(.09f), .35f to shade(.04f), .65f to shade(.012f), 1f to shade(0f),
             center = corner, radius = reach), blendMode = BlendMode.DstIn)
         drawContext.canvas.restore()
+    }
+}
+
+/** The tile of the lattice in [ink], repeating in both directions. */
+@Composable
+fun latticeBrush(res: android.content.res.Resources, ink: Color): ShaderBrush {
+    val width = with(LocalDensity.current) { 104.dp.roundToPx() }
+    return remember(res, ink, width) {
+        val art = res.getDrawable(R.drawable.pattern, null).mutate()
+        val height = (width * art.intrinsicHeight / art.intrinsicWidth.toFloat()).roundToInt()
+        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        art.setTint(ink.toArgb())
+        art.setBounds(0, 0, width, height)
+        art.draw(android.graphics.Canvas(bitmap))
+        ShaderBrush(ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated))
     }
 }
