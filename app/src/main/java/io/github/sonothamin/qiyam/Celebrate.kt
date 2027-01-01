@@ -84,7 +84,7 @@ fun CelebrationOverlay() {
     val context = LocalContext.current
     val together = event.status == Status.JAMAAH
     val time = remember(event) { Animatable(0f) }
-    val pop = remember(event) { Animatable(0f) }
+    val pop = remember(event) { Animatable(if (reduceMotion) 1f else 0f) }
     var origin by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(event) {
         time.animateTo(1f, tween(if (together) 1400 else 1600, easing = LinearEasing))
@@ -107,7 +107,7 @@ fun CelebrationOverlay() {
         val t = time.value
         val fade = ((1f - t) / .35f).coerceIn(0f, 1f)
 
-        if (together) {
+        if (together && !reduceMotion) {
             // A ring of lit lattice travels from the finger to the farthest corner.
             val band = 180.dp.toPx()
             val far = hypot(max(at.x, size.width - at.x), max(at.y, size.height - at.y))
@@ -141,7 +141,7 @@ fun CelebrationOverlay() {
         translate(spot.x - d / 2, spot.y - d / 2) {
             scale(d, d, Offset.Zero) { drawPath(shape, ink, alpha = fade) }
         }
-        val draw = ((t - .1f) / .25f).coerceIn(0f, 1f)
+        val draw = if (reduceMotion) 1f else ((t - .1f) / .25f).coerceIn(0f, 1f)
         if (draw > 0f) {
             val a = spot + Offset(-d * .2f, 0f)
             val b = spot + Offset(-d * .05f, d * .15f)
@@ -153,7 +153,7 @@ fun CelebrationOverlay() {
         }
 
         // Gold dust for praying alone: dots and tiny arches that drift up once, with no flicker.
-        if (event.status == Status.PRAYED) dust.forEachIndexed { i, (angle, reach, late) ->
+        if (event.status == Status.PRAYED && !reduceMotion) dust.forEachIndexed { i, (angle, reach, late) ->
             val life = ((t - late * .25f) / .75f).coerceIn(0f, 1f)
             val out = reach.dp.toPx() * LinearOutSlowInEasing.transform(life)
             val p = spot + Offset(cos(angle) * out, sin(angle) * out - 36.dp.toPx() * life)

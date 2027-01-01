@@ -54,8 +54,8 @@ fun Spotlight(target: Rect, hold: () -> Unit, tap: () -> Unit, skip: () -> Unit)
         val scope = rememberCoroutineScope()
         val press = remember { Animatable(0f) }
         // A slow swell, never a flash.
-        val breath by rememberInfiniteTransition(label = "spotlight").animateFloat(0f, 1f,
-            infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "ring")
+        val breath = if (reduceMotion) 0f else rememberInfiniteTransition(label = "spotlight").animateFloat(0f, 1f,
+            infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "ring").value
         var origin by remember { mutableStateOf<Offset?>(null) }
         val onHold by rememberUpdatedState(hold)
         val onTap by rememberUpdatedState(tap)

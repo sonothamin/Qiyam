@@ -82,9 +82,12 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, close: () -> Unit, imp
                         save(cfg.copy(theme = it))
                     }
                 }
-                if (android.os.Build.VERSION.SDK_INT >= 31) WallpaperRow(cfg.dynamic) { save(cfg.copy(dynamic = it)) }
+                if (android.os.Build.VERSION.SDK_INT >= 31) SwitchRow(Icons.Rounded.Wallpaper, "Wallpaper colors", cfg.dynamic) {
+                    save(cfg.copy(dynamic = it))
+                }
                 if (android.os.Build.VERSION.SDK_INT < 31 || !cfg.dynamic)
                     AccentRow(cfg.accent) { save(cfg.copy(accent = it)) }
+                SwitchRow(Icons.Rounded.Animation, "Reduce animation", cfg.calm) { save(cfg.copy(calm = it)) }
                 Tile(ImageVector.vectorResource(R.drawable.ic_language), tr("Language"),
                     Lang.options(ctx).first { it.code == Lang.code }.name) { choosing = true }
             }
@@ -98,12 +101,12 @@ fun Settings(cfg: Config, save: (Config) -> Unit, db: Db, close: () -> Unit, imp
 }
 
 @Composable
-private fun WallpaperRow(on: Boolean, change: (Boolean) -> Unit) = Row(
+private fun SwitchRow(icon: ImageVector, label: String, on: Boolean, change: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().clip(itemShape()).background(MaterialTheme.colorScheme.surfaceContainer)
         .toggleable(on, role = Role.Switch, onValueChange = change).padding(16.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-    Mark(Icons.Rounded.Wallpaper, 48.dp)
-    Text(tr("Wallpaper colors"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+    Mark(icon, 48.dp)
+    Text(tr(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
     Switch(on, null)
 }
 

@@ -58,7 +58,7 @@ fun Modifier.arch(inCard: Boolean = false, glitter: Boolean = false): Modifier {
     val paper = MaterialTheme.colorScheme.background
     val grain = remember(ink) { grain(ink) }
     // Read only while drawing, so a twinkle never recomposes the screen.
-    val phase = if (glitter) rememberInfiniteTransition(label = "glitter").animateFloat(
+    val phase = if (glitter && !reduceMotion) rememberInfiniteTransition(label = "glitter").animateFloat(
         0f, 2 * PI.toFloat(), infiniteRepeatable(tween(48_000, easing = LinearEasing)), label = "phase") else null
     return drawBehind {
         val u = if (inCard) size.height / 620f else size.width / 843f

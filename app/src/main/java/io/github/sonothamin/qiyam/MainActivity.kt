@@ -67,8 +67,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var cfg by remember { mutableStateOf(prefs.config()) }
             fun save(n: Config) {
-                val timing = n.copy(name = null, theme = 0, dynamic = false, accent = 0) !=
-                    cfg.copy(name = null, theme = 0, dynamic = false, accent = 0)
+                val timing = n.copy(name = null, theme = 0, dynamic = false, accent = 0, calm = false) !=
+                    cfg.copy(name = null, theme = 0, dynamic = false, accent = 0, calm = false)
                 cfg = n
                 prefs.save(n)
                 if (timing) Reminders.reset(this@MainActivity)
