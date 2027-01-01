@@ -168,7 +168,7 @@ fun Today(name: String, city: City, hanafi: Boolean, calc: Calc, db: Db, version
                                 Text("– ${today.ends[i].clock()}", style = MaterialTheme.typography.bodySmall,
                                     color = c.onSurfaceVariant)
                             }
-                            StatusBadge(log[i], 40, locked = !open)
+                            Box(Modifier.celebrates(date, i)) { StatusBadge(log[i], 40, locked = !open) }
                         }
                         if (i != 1) bands.forEach { Band(it, now in it) }
                     }

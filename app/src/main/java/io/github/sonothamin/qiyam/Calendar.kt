@@ -206,7 +206,7 @@ fun LogScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> Unit,
                     Column(Modifier.clip(MaterialTheme.shapes.large)
                         .combinedClickable(enabled = open, onLongClick = { jamaah(picked, i) }) { edit(picked, i) },
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        StatusBadge(record.at(picked, i), 56, locked = !open)
+                        Box(Modifier.celebrates(picked, i)) { StatusBadge(record.at(picked, i), 56, locked = !open) }
                         Text(prayerName(i, picked), style = MaterialTheme.typography.labelMedium)
                     }
                 }

@@ -202,7 +202,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                             Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
                                 .combinedClickable(onLongClick = { jamaah(p, i) }) { edit(p, i) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally) {
-                                StatusBadge(r.at(p, i), 40)
+                                Box(Modifier.celebrates(p, i)) { StatusBadge(r.at(p, i), 40) }
                                 Text(prayerName(i, p), style = MaterialTheme.typography.labelSmall)
                             }
                         }

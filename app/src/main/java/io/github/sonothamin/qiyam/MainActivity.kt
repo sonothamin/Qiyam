@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 // Every log from the screens comes through here.
                 val put: (LocalDate, Int, Status) -> Unit = { d, p, s ->
                     // Only a change is celebrated, not logging the same thing again.
-                    if (db.day(d)[p] != s) Celebrate.logged(this@MainActivity, s)
+                    if (db.day(d)[p] != s) Celebrate.logged(this@MainActivity, s, d, p)
                     db.set(d, p, s); version++
                     if (s != Status.NONE) {
                         if (jumuah(p, d)) getSystemService(android.app.NotificationManager::class.java)

@@ -2,6 +2,7 @@
 package io.github.sonothamin.qiyam
 
 import android.content.Context
+import java.time.LocalDate
 import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalContext
@@ -34,13 +37,16 @@ object Celebrate {
     var press = Offset.Unspecified
     var event by mutableStateOf<Event?>(null)
 
-    class Event(val status: Status, val at: Offset)
+    class Event(val status: Status, val at: Offset, val key: Pair<LocalDate, Int>)
 
-    fun logged(context: Context, status: Status) {
+    /** The badges on screen, so the effect can land on the one that was just logged. */
+    val badges = HashMap<Pair<LocalDate, Int>, LayoutCoordinates>()
+
+    fun logged(context: Context, status: Status, date: LocalDate, prayer: Int) {
         if (status != Status.PRAYED && status != Status.JAMAAH && status != Status.QADHA) return
         buzz(context, status)
         if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f)
-            event = Event(status, press)
+            event = Event(status, press, date to prayer)
     }
 
     /** Jama’ah is three rising taps and a thud; praying alone is one crisp tick. */
@@ -64,6 +70,23 @@ object Celebrate {
     }
 }
 
+/** Marks this as the badge of a prayer: it springs up when that prayer is logged. */
+fun Modifier.celebrates(date: LocalDate, prayer: Int): Modifier = composed {
+    val key = date to prayer
+    val scale = remember { Animatable(1f) }
+    val own = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val event = Celebrate.event
+    LaunchedEffect(event, key) {
+        if (event?.key == key && !reduceMotion) {
+            scale.snapTo(.4f)
+            scale.animateTo(1f, spring(dampingRatio = .4f, stiffness = 200f))
+        } else scale.snapTo(1f)
+    }
+    DisposableEffect(key) { onDispose { Celebrate.badges.remove(key, own[0]) } }
+    onGloballyPositioned { own[0] = it; Celebrate.badges[key] = it }
+        .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}
+
 /** Notes where each finger lands, without taking the touch from what is under it. */
 fun Modifier.trackPress(): Modifier = composed {
     val origin = remember { arrayOf(Offset.Zero) }
@@ -77,23 +100,20 @@ fun Modifier.trackPress(): Modifier = composed {
     }
 }
 
-/** Drawn over the whole app: the lattice blooming, or a badge with a little gold dust. */
+/** Drawn over the whole app: the lattice blooming, and a ring and gold dust around the logged badge. */
 @Composable
 fun CelebrationOverlay() {
     val event = Celebrate.event ?: return
     val context = LocalContext.current
     val together = event.status == Status.JAMAAH
     val time = remember(event) { Animatable(0f) }
-    val pop = remember(event) { Animatable(if (reduceMotion) 1f else 0f) }
     var origin by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(event) {
         time.animateTo(1f, tween(if (together) 1400 else 1600, easing = LinearEasing))
         if (Celebrate.event === event) Celebrate.event = null
     }
-    LaunchedEffect(event) { pop.animateTo(1f, spring(dampingRatio = .5f, stiffness = 220f)) }
 
     val ink = MaterialTheme.colorScheme.primary
-    val onInk = MaterialTheme.colorScheme.onPrimary
     val gold = if (MaterialTheme.colorScheme.surface.luminance() < .5f) Color(0xFFF2C66D) else Color(0xFFA87514)
     val tile = latticeBrush(context.resources, ink)
     val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
@@ -125,13 +145,20 @@ fun CelebrationOverlay() {
             drawContext.canvas.restore()
         }
 
-        // The badge: a circle that springs into a scalloped cookie as its tick draws.
-        // It rises just above the finger, so it isn't hidden under it.
-        val spot = Offset(at.x.coerceIn(40.dp.toPx(), size.width - 40.dp.toPx()),
-            (at.y - 56.dp.toPx()).coerceAtLeast(40.dp.toPx()))
-        val d = 56.dp.toPx() * pop.value
+        // Centred on the prayer's badge; on the finger only if that badge is out of sight.
+        val badge = Celebrate.badges[event.key]?.takeIf {
+            it.isAttached && it.boundsInWindow().height >= it.size.height / 2f
+        }
+        val spot = badge?.let {
+            it.positionOnScreen() + Offset(it.size.width / 2f, it.size.height / 2f) - corner
+        } ?: at
+        val edge = badge?.let { it.size.width / 2f } ?: 24.dp.toPx()
+
+        // An outline leaves the badge, turning from a circle into a scalloped cookie.
+        val grow = if (reduceMotion) .3f else LinearOutSlowInEasing.transform((t / .6f).coerceAtMost(1f))
+        val d = (edge + 22.dp.toPx() * grow) * 2
         val shape = Path().apply {
-            val cubics = morph.asCubics(pop.value.coerceIn(0f, 1f))
+            val cubics = morph.asCubics(if (reduceMotion) 1f else grow)
             moveTo(cubics.first().anchor0X, cubics.first().anchor0Y)
             cubics.forEach {
                 cubicTo(it.control0X, it.control0Y, it.control1X, it.control1Y, it.anchor1X, it.anchor1Y)
@@ -139,24 +166,16 @@ fun CelebrationOverlay() {
             close()
         }
         translate(spot.x - d / 2, spot.y - d / 2) {
-            scale(d, d, Offset.Zero) { drawPath(shape, ink, alpha = fade) }
-        }
-        val draw = if (reduceMotion) 1f else ((t - .1f) / .25f).coerceIn(0f, 1f)
-        if (draw > 0f) {
-            val a = spot + Offset(-d * .2f, 0f)
-            val b = spot + Offset(-d * .05f, d * .15f)
-            val c = spot + Offset(d * .22f, -d * .14f)
-            fun stroke(from: Offset, to: Offset, part: Float) = drawLine(onInk, from,
-                from + (to - from) * part, 4.dp.toPx(), StrokeCap.Round, alpha = fade)
-            stroke(a, b, (draw * 2).coerceAtMost(1f))
-            if (draw > .5f) stroke(b, c, draw * 2 - 1)
+            scale(d, d, Offset.Zero) {
+                drawPath(shape, ink, alpha = if (reduceMotion) fade else 1f - grow, style = Stroke(3.dp.toPx() / d))
+            }
         }
 
         // Gold dust for praying alone: dots and tiny arches that drift up once, with no flicker.
         if (event.status == Status.PRAYED && !reduceMotion) dust.forEachIndexed { i, (angle, reach, late) ->
             val life = ((t - late * .25f) / .75f).coerceIn(0f, 1f)
-            val out = reach.dp.toPx() * LinearOutSlowInEasing.transform(life)
-            val p = spot + Offset(cos(angle) * out, sin(angle) * out - 36.dp.toPx() * life)
+            val out = edge + reach.dp.toPx() * .6f * LinearOutSlowInEasing.transform(life)
+            val p = spot + Offset(cos(angle) * out, sin(angle) * out - 20.dp.toPx() * life)
             val alpha = sin(life * PI.toFloat())
             val s = (2 + late * 3).dp.toPx()
             if (i % 3 != 0) drawCircle(gold, s * .6f, p, alpha)
