@@ -162,7 +162,10 @@ fun CelebrationOverlay() {
                 listOf(burst, burst.copy(delay = 220, maxSpeed = 18f,
                     emitter = Emitter(60, TimeUnit.MILLISECONDS).max(30)))
             }
-            KonfettiView(Modifier.fillMaxSize(), parties)
+            // The whole burst is faded out before it is removed, so no piece is ever cut off.
+            KonfettiView(Modifier.fillMaxSize().graphicsLayer {
+                alpha = FastOutSlowInEasing.transform(((1f - time.value) / .45f).coerceIn(0f, 1f))
+            }, parties)
         }
     }
 }
