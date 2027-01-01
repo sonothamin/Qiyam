@@ -172,7 +172,7 @@ fun SearchPicker(pick: (City) -> Unit, close: () -> Unit) {
                     Text(flag(r.country), style = MaterialTheme.typography.displaySmall)
                     Column {
                         Text(r.name, style = MaterialTheme.typography.titleLarge)
-                        Text(listOf(Locale("", r.country).displayCountry, "%.2f, %.2f".format(r.lat, r.lng))
+                        Text(listOf(countryName(r.country), "%.2f, %.2f".format(r.lat, r.lng))
                             .filter { it.isNotEmpty() }.joinToString(" · "))
                     }
                 }

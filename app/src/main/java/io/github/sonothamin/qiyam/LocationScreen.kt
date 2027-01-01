@@ -20,7 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import java.time.*
-import java.util.Locale
+import androidx.compose.ui.graphics.RectangleShape
 import kotlinx.coroutines.launch
 
 @Composable
@@ -60,7 +60,7 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
                 Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(c.surfaceContainerHigh)
                     .arch(inCard = true).padding(horizontal = 24.dp, vertical = 40.dp)) {
                     Text(p.name, style = MaterialTheme.typography.displayMedium)
-                    if (p.country.isNotEmpty()) Text(Locale("", p.country).displayCountry, color = c.onSurfaceVariant)
+                    if (p.country.isNotEmpty()) Text(countryName(p.country), color = c.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -72,13 +72,14 @@ fun LocationScreen(cfg: Config, save: (Config) -> Unit, back: () -> Unit) {
             status?.let { Text(it, color = c.error) }
             Column(Modifier.clip(MaterialTheme.shapes.extraLarge), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val item = ListItemDefaults.colors(containerColor = c.surfaceContainer)
-                ListItem(headlineContent = { Text(tr("Follow me")) }, colors = item,
-                    trailingContent = { Switch(cfg.auto, { if (it) device(true) else save(cfg.copy(auto = false)) }) })
+                val square = ListItemDefaults.shapes(shape = RectangleShape)
+                ListItem(colors = item, shapes = square,
+                    trailingContent = { Switch(cfg.auto, { if (it) device(true) else save(cfg.copy(auto = false)) }) }) { Text(tr("Follow me")) }
                 val offset = gmt(zone).replace("+0", "+").replace("-0", "-").removeSuffix(":00")
-                ListItem(headlineContent = { Text(tr("Time zone")) }, colors = item,
+                ListItem(colors = item, shapes = square,
                     trailingContent = { Text(if (cfg.zone == null) tr("Auto · {0}", offset) else offset,
                         style = MaterialTheme.typography.titleMedium, color = c.primary) },
-                    modifier = Modifier.clickable { open = "Zone" })
+                    modifier = Modifier.clickable { open = "Zone" }) { Text(tr("Time zone")) }
             }
         }
     }

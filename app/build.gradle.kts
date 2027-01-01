@@ -14,6 +14,8 @@ android {
         versionName = "1.0.1"
     }
     buildFeatures { compose = true }
+    // Ships as built by AndroidX; there is nothing to strip.
+    packaging { jniLibs { keepDebugSymbols += "**/libandroidx.graphics.path.so" } }
     val keystore = System.getenv("KEYSTORE_FILE")
     signingConfigs {
         if (keystore != null) create("upload") {

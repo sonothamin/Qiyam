@@ -147,7 +147,7 @@ fun InsightsScreen(cfg: Config, db: Db, version: Int, edit: (LocalDate, Int) -> 
                     Status.NONE -> none
                 }
                 // At least two weeks, so the first days of a month still fill the card.
-                val count = ChronoUnit.DAYS.between(if (all == 1) r.first ?: r.today else month, r.today).toInt()
+                val count = ChronoUnit.DAYS.between(if (all == 1) r.first else month, r.today).toInt()
                     .coerceAtLeast(13) + 1
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

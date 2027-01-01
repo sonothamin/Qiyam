@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
                         put(date, i, s); editing = null
                     }
                     val choices = if (running) listOf(Status.PRAYED, Status.EXCUSED) else Status.entries.drop(1) - Status.JAMAAH
-                    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                    val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
                     // Where Prayed sits on screen, for the one-time lesson to cut around.
                     var spot by remember { mutableStateOf<Rect?>(null) }
                     fun learned() { prefs.edit().putBoolean("taught_spotlight", true).apply(); taught = true }

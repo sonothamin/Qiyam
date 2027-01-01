@@ -252,7 +252,7 @@ private fun LanguageButton() {
 /** Every language, in a drawer from the bottom of the screen. Picking one closes it. */
 @Composable
 internal fun LanguageSheet(close: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(tr("Language"), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.titleLarge)

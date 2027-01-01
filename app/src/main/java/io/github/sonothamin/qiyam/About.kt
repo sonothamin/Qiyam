@@ -62,7 +62,7 @@ fun About(back: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Page(tr("About"), back)
         Column(Modifier.verticalScroll(scroll).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Banner(tr("Version {0}", version.toString()))
+            Banner(tr("Version {0}", version))
             Group {
                 Line(tr("Author"), "Sonoth Amin") { open("https://github.com/sonothamin") }
                 Line(tr("Source code"), "GitHub") { open(SOURCE) }
